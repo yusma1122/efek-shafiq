@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scraper Efek Syariah → SQL</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; min-height: 100vh; }
+
+    header {
+      background: #154673;
+      color: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header p  { font-size: 0.82rem; opacity: 0.75; margin-top: 2px; }
+
+    .container { max-width: 1100px; margin: 32px auto; padding: 0 20px; }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; color: #154673; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+    textarea {
+      width: 100%; height: 220px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.8rem;
+      font-family: monospace;
+      resize: vertical;
+      transition: border-color .2s;
+      color: #334155;
+    }
+    textarea:focus { outline: none; border-color: #154673; }
+
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+    button {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    button:hover { opacity: .88; }
+    button:active { transform: scale(.97); }
+
+    .btn-primary   { background: #154673; color: white; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-success   { background: #16a34a; color: white; }
+    .btn-danger    { background: #dc2626; color: white; }
+
+    #stats {
+      display: none;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #166534;
+    }
+    #stats span { font-weight: 700; }
+
+    .output-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+
+    #output {
+      width: 100%; height: 380px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      font-family: monospace;
+      resize: vertical;
+      background: #0f172a;
+      color: #7dd3fc;
+      line-height: 1.55;
+    }
+
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 4px; overflow-x: auto; display: block; }
+    .preview-table th { background: #154673; color: white; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    .preview-table td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    .preview-table tr:nth-child(even) td { background: #f8fafc; }
+    .preview-table tr:hover td { background: #eff6ff; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-green  { background: #dcfce7; color: #166534; }
+    .badge-blue   { background: #dbeafe; color: #1e40af; }
+    .badge-yellow { background: #fef9c3; color: #854d0e; }
+    .badge-red    { background: #fee2e2; color: #991b1b; }
+    .badge-gray   { background: #f1f5f9; color: #475569; }
+
+    .tab-row { display: flex; gap: 6px; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 8px 18px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      background: white;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #64748b;
+      transition: all .15s;
+    }
+    .tab-btn.active { background: #154673; color: white; border-color: #154673; }
+
+    #tab-sql    { display: block; }
+    #tab-preview{ display: none; }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: #92400e;
+      margin-bottom: 18px;
+    }
+
+    .copied-toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #16a34a; color: white;
+      padding: 10px 20px; border-radius: 8px;
+      font-weight: 600; font-size: 0.88rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s;
+      z-index: 9999;
+    }
+    .copied-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔧 Scraper Efek Syariah → SQL</h1>
+    <p>Paste HTML dari halaman tabel → otomatis diekstrak jadi INSERT query MySQL</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="notice">
+    💡 <strong>Cara pakai:</strong> Buka halaman web yang ada tabel efek syariah-nya → Klik kanan → <em>Inspect / View Source</em> → Copy seluruh HTML (atau bagian <code>&lt;tbody&gt;</code>-nya saja) → Paste di bawah → Klik <strong>Ekstrak &amp; Generate SQL</strong>.
+  </div>
+
+  <div class="card">
+    <h2>📋 Paste HTML di sini</h2>
+    <textarea id="inputHtml" placeholder="Paste HTML mentah dari halaman tabel efek syariah di sini...&#10;&#10;Bisa berupa full HTML atau cukup bagian <tbody>...</tbody>"></textarea>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="processHTML()">⚡ Ekstrak &amp; Generate SQL</button>
+      <button class="btn-secondary" onclick="clearAll()">🗑 Clear</button>
+      <button class="btn-secondary" onclick="pasteFromClipboard()">📋 Paste dari Clipboard</button>
+    </div>
+    <div id="stats"></div>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none">
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchTab('sql')">📄 SQL Query</button>
+      <button class="tab-btn" onclick="switchTab('preview')">👁 Preview Tabel</button>
+    </div>
+
+    <div id="tab-sql">
+      <div class="output-header">
+        <h2 style="margin:0">🗄 Output SQL</h2>
+        <div class="btn-row" style="margin:0">
+          <button class="btn-success" onclick="copySQL()">📋 Copy SQL</button>
+          <button class="btn-primary" onclick="downloadSQL()">💾 Download .sql</button>
+        </div>
+      </div>
+      <textarea id="output" readonly></textarea>
+    </div>
+
+    <div id="tab-preview">
+      <h2>👁 Preview Data (10 baris pertama)</h2>
+      <div id="previewContainer" style="overflow-x:auto"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="copied-toast" id="toast">✅ SQL berhasil disalin!</div>
+
+<script>
+  let extractedRows = [];
+
+  // ─── Month map ───────────────────────────────────────────────
+  const MONTHS = {
+    'Jan':'01','Feb':'02','Mar':'03','Apr':'04','Mei':'05','Jun':'06',
+    'Jul':'07','Agt':'08','Sep':'09','Okt':'10','Nov':'11','Des':'12'
+  };
+
+  function parseDate(str) {
+    if (!str || str.trim() === '-' || str.trim() === '') return 'NULL';
+    str = str.trim();
+    // Format: "16 Mar 2026"
+    const parts = str.split(' ');
+    if (parts.length === 3) {
+      const day   = parts[0].padStart(2, '0');
+      const month = MONTHS[parts[1]] || '01';
+      const year  = parts[2];
+      return `'${year}-${month}-${day}'`;
+    }
+    return 'NULL';
+  }
+
+  function parseNominal(str) {
+    if (!str) return '0';
+    return str.replace(/[^0-9]/g, '') || '0';
+  }
+
+  function escapeSQL(str) {
+    if (!str) return '';
+    return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+
+  function extractRows(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const rows = doc.querySelectorAll('tr');
+    const results = [];
+
+    rows.forEach(row => {
+      const cells = row.querySelectorAll('td');
+      if (cells.length < 8) return; // skip header / short rows
+
+      // Ambil teks dari setiap cell
+      const getText = (cell) => (cell ? cell.textContent.trim() : '');
+
+      // Deteksi kolom berdasarkan jumlah cell
+      // Struktur: no | kode_efek | penerbit | kampanye | akad | tgl_efektif | tgl_jatuh | nominal | keterangan
+      let no, kode, penerbit, kampanye, akad, tglEfektif, tglJatuh, nominal, keterangan;
+
+      if (cells.length >= 9) {
+        no          = getText(cells[0]);
+        kode        = getText(cells[1]);
+        penerbit    = getText(cells[2]);
+        kampanye    = getText(cells[3]);
+        akad        = getText(cells[4]);
+        tglEfektif  = getText(cells[5]);
+        tglJatuh    = getText(cells[6]);
+        nominal     = getText(cells[7]);
+        keterangan  = getText(cells[8]);
+      } else if (cells.length === 8) {
+        kode        = getText(cells[0]);
+        penerbit    = getText(cells[1]);
+        kampanye    = getText(cells[2]);
+        akad        = getText(cells[3]);
+        tglEfektif  = getText(cells[4]);
+        tglJatuh    = getText(cells[5]);
+        nominal     = getText(cells[6]);
+        keterangan  = getText(cells[7]);
+      } else {
+        return;
+      }
+
+      // Skip jika kode_efek kosong atau header
+      if (!kode || kode.toLowerCase() === 'kode efek' || kode.toLowerCase() === 'kode_efek') return;
+      // Skip jika row hanya berisi angka (no urut saja)
+      if (/^\d+$/.test(kode)) return;
+
+      results.push({ kode, penerbit, kampanye, akad, tglEfektif, tglJatuh, nominal, keterangan });
+    });
+
+    return results;
+  }
+
+  function generateSQL(rows) {
+    if (rows.length === 0) return '-- Tidak ada data yang ditemukan.';
+
+    const header = `-- ============================================
+-- INSERT DATA (${rows.length} rows) - Generated: ${new Date().toLocaleString('id-ID')}
+-- ============================================
+INSERT INTO efek_syariah (kode_efek, penerbit, kampanye, akad, tanggal_efektif, tanggal_jatuh_tempo, nominal, keterangan) VALUES`;
+
+    const valueLines = rows.map((r, i) => {
+      const kode       = escapeSQL(r.kode);
+      const penerbit   = escapeSQL(r.penerbit);
+      const kampanye   = escapeSQL(r.kampanye);
+      const akad       = escapeSQL(r.akad);
+      const tglEf      = parseDate(r.tglEfektif);
+      const tglJt      = parseDate(r.tglJatuh);
+      const nominal    = parseNominal(r.nominal);
+      const ket        = escapeSQL(r.keterangan);
+      const comma      = i < rows.length - 1 ? ',' : ';';
+      return `('${kode}', '${penerbit}', '${kampanye}', '${akad}', ${tglEf}, ${tglJt}, ${nominal}, '${ket}')${comma}`;
+    });
+
+    return header + '\n' + valueLines.join('\n');
+  }
+
+  function badgeKeterangan(val) {
+    if (!val) return `<span class="badge badge-gray">-</span>`;
+    if (val.includes('Lunas'))       return `<span class="badge badge-green">${val}</span>`;
+    if (val.includes('Berjalan'))    return `<span class="badge badge-blue">${val}</span>`;
+    if (val.includes('Penjadwalan')) return `<span class="badge badge-yellow">${val}</span>`;
+    if (val.includes('Khusus'))      return `<span class="badge badge-red">${val}</span>`;
+    return `<span class="badge badge-gray">${val}</span>`;
+  }
+
+  function buildPreview(rows) {
+    const preview = rows.slice(0, 10);
+    let html = `<table class="preview-table">
+      <thead><tr>
+        <th>#</th><th>Kode Efek</th><th>Penerbit</th><th>Kampanye</th>
+        <th>Akad</th><th>Tgl Efektif</th><th>Jatuh Tempo</th>
+        <th>Nominal</th><th>Keterangan</th>
+      </tr></thead><tbody>`;
+    preview.forEach((r, i) => {
+      const nom = parseInt(parseNominal(r.nominal)).toLocaleString('id-ID');
+      html += `<tr>
+        <td>${i+1}</td>
+        <td><strong style="color:#154673">${r.kode}</strong></td>
+        <td>${r.penerbit}</td>
+        <td style="max-width:260px;white-space:normal">${r.kampanye}</td>
+        <td>${r.akad}</td>
+        <td>${r.tglEfektif}</td>
+        <td>${r.tglJatuh || '-'}</td>
+        <td style="white-space:nowrap">Rp ${nom}</td>
+        <td>${badgeKeterangan(r.keterangan)}</td>
+      </tr>`;
+    });
+    if (rows.length > 10) {
+      html += `<tr><td colspan="9" style="text-align:center;color:#94a3b8;padding:12px">... dan ${rows.length - 10} baris lainnya</td></tr>`;
+    }
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function processHTML() {
+    const input = document.getElementById('inputHtml').value.trim();
+    if (!input) { alert('Paste HTML terlebih dahulu!'); return; }
+
+    extractedRows = extractRows(input);
+
+    if (extractedRows.length === 0) {
+      document.getElementById('stats').style.display = 'block';
+      document.getElementById('stats').style.background = '#fef2f2';
+      document.getElementById('stats').style.borderColor = '#fecaca';
+      document.getElementById('stats').style.color = '#991b1b';
+      document.getElementById('stats').innerHTML = '❌ Tidak ada data ditemukan. Pastikan HTML mengandung tag <code>&lt;tr&gt;&lt;td&gt;</code> dengan minimal 8 kolom.';
+      document.getElementById('resultCard').style.display = 'none';
+      return;
+    }
+
+    // Stats
+    const lunas   = extractedRows.filter(r => r.keterangan.includes('Lunas')).length;
+    const jalan   = extractedRows.filter(r => r.keterangan.includes('Berjalan')).length;
+    const penjadwalan = extractedRows.filter(r => r.keterangan.includes('Penjadwalan')).length;
+    const khusus  = extractedRows.filter(r => r.keterangan.includes('Khusus')).length;
+
+    const statsEl = document.getElementById('stats');
+    statsEl.style.display = 'block';
+    statsEl.style.background = '#f0fdf4';
+    statsEl.style.borderColor = '#bbf7d0';
+    statsEl.style.color = '#166534';
+    statsEl.innerHTML = `✅ Berhasil mengekstrak <span>${extractedRows.length} baris</span> data &nbsp;|&nbsp; 
+      Selesai/Lunas: <span>${lunas}</span> &nbsp;|&nbsp; 
+      Bisnis Berjalan: <span>${jalan}</span> &nbsp;|&nbsp; 
+      Penjadwalan Ulang: <span>${penjadwalan}</span>
+      ${khusus ? ` &nbsp;|&nbsp; Pemantauan Khusus: <span>${khusus}</span>` : ''}`;
+
+    // SQL output
+    const sql = generateSQL(extractedRows);
+    document.getElementById('output').value = sql;
+
+    // Preview
+    document.getElementById('previewContainer').innerHTML = buildPreview(extractedRows);
+
+    // Show result
+    document.getElementById('resultCard').style.display = 'block';
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function switchTab(tab) {
+    document.getElementById('tab-sql').style.display     = tab === 'sql'     ? 'block' : 'none';
+    document.getElementById('tab-preview').style.display = tab === 'preview' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+      btn.classList.toggle('active', (i === 0 && tab === 'sql') || (i === 1 && tab === 'preview'));
+    });
+  }
+
+  function copySQL() {
+    const output = document.getElementById('output');
+    output.select();
+    document.execCommand('copy');
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  function downloadSQL() {
+    if (!extractedRows.length) return;
+    const sql  = document.getElementById('output').value;
+    const blob = new Blob([sql], { type: 'text/plain' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `efek_syariah_${new Date().toISOString().slice(0,10)}.sql`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearAll() {
+    document.getElementById('inputHtml').value = '';
+    document.getElementById('output').value = '';
+    document.getElementById('stats').style.display = 'none';
+    document.getElementById('resultCard').style.display = 'none';
+    extractedRows = [];
+  }
+
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      document.getElementById('inputHtml').value = text;
+    } catch(e) {
+      alert('Tidak bisa akses clipboard otomatis. Gunakan Ctrl+V secara manual.');
+    }
+  }
+</script>
+</body>
+</html>
