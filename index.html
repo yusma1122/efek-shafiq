@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Efek Syariah — Dashboard Analitik</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --green: #2e7d32;
+    --green-light: #4caf50;
+    --red: #c62828;
+    --amber: #f57f17;
+    --bg: #f5f2eb;
+    --card: #fffdf7;
+    --border: #ddd8c8;
+    --text: #2d2d2d;
+    --muted: #7a7060;
+    --musyarakah: #1a3a5c;
+    --mudharabah: #c9a84c;
+    --saham: #2e7d32;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "DM Sans", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* TOP NAV */
+  .topbar {
+    background: var(--ink);
+    color: #f5f2eb;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+  .topbar h1 { font-family: "Playfair Display", serif; font-size: 1.35rem; letter-spacing: 0.02em; }
+  .topbar .sub { font-size: 0.75rem; color: var(--gold-light); margin-top: 2px; }
+  .topbar .badge { background: var(--gold); color: var(--ink); padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+
+  /* TABS */
+  .tabs { background: var(--ink); display: flex; gap: 0; padding: 0 32px; }
+  .tab-btn {
+    background: none; border: none; color: #a09880; cursor: pointer;
+    padding: 10px 20px; font-family: "DM Sans", sans-serif; font-size: 0.85rem;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--gold-light); }
+  .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* MAIN LAYOUT */
+  .main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* KPI CARDS */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 22px;
+    position: relative; overflow: hidden;
+  }
+  .kpi::before { content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--gold); }
+  .kpi.green::before { background: var(--green); }
+  .kpi.red::before { background: var(--red); }
+  .kpi.amber::before { background: var(--amber); }
+  .kpi-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .kpi-value { font-family: "Playfair Display", serif; font-size: 1.9rem; font-weight: 700; color: var(--ink); line-height: 1; }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+
+  /* CHART GRID */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .charts-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 22px;
+  }
+  .chart-card.wide { grid-column: span 2; }
+  .chart-card h3 { font-family: "Playfair Display", serif; font-size: 1rem; color: var(--ink); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 300px; }
+  .chart-wrap.xtall { height: 360px; }
+
+  /* TABLE */
+  .table-controls { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 200px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); font-family: "DM Sans", sans-serif; font-size: 0.85rem; color: var(--text); }
+  .filter-select { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); font-family: "DM Sans", sans-serif; font-size: 0.83rem; color: var(--text); cursor: pointer; }
+  .upload-btn { background: var(--ink); color: var(--gold); border: none; padding: 9px 18px; border-radius: 8px; font-family: "DM Sans", sans-serif; font-size: 0.83rem; cursor: pointer; transition: opacity 0.2s; font-weight: 500; }
+  .upload-btn:hover { opacity: 0.85; }
+
+  /* KAMPANYE SEARCH */
+  .kampanye-search-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .kampanye-search-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kampanye-search-header h4 {
+    font-family: "Playfair Display", serif;
+    font-size: 0.95rem;
+    color: var(--ink);
+    margin: 0;
+  }
+  .kampanye-badge-count {
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .kampanye-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .kampanye-search-input {
+    flex: 1;
+    padding: 10px 40px 10px 16px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: #faf7ee;
+    font-family: "DM Sans", sans-serif;
+    font-size: 0.85rem;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .kampanye-search-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px #c9a84c20;
+  }
+  .kampanye-search-input.has-value {
+    border-color: var(--gold);
+    background: #fffdf7;
+  }
+  .kampanye-clear-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 1rem;
+    padding: 0;
+    display: none;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+  .kampanye-clear-btn:hover { color: var(--red); }
+  .kampanye-clear-btn.visible { display: block; }
+  .kampanye-result-info {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 8px;
+    min-height: 18px;
+  }
+  .kampanye-result-info .highlight-count {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* AUTOCOMPLETE DROPDOWN */
+  .kampanye-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 200;
+    max-height: 280px;
+    overflow-y: auto;
+    display: none;
+  }
+  .kampanye-dropdown.open { display: block; animation: dropIn 0.15s ease; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .kampanye-dropdown-item {
+    padding: 10px 16px;
+    font-size: 0.81rem;
+    color: var(--text);
+    cursor: pointer;
+    border-bottom: 1px solid #f0ece0;
+    transition: background 0.1s;
+    line-height: 1.4;
+  }
+  .kampanye-dropdown-item:last-child { border-bottom: none; }
+  .kampanye-dropdown-item:hover, .kampanye-dropdown-item.focused { background: #f5f0e0; }
+  .kampanye-dropdown-item .item-name { font-weight: 500; }
+  .kampanye-dropdown-item .item-meta {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .kampanye-dropdown-item mark {
+    background: #ffeb80;
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+  .kampanye-dropdown-empty {
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  /* TABLE HIGHLIGHT */
+  .data-table td mark {
+    background: #ffeb80;
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+    font-weight: 500;
+  }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .data-table thead tr { background: var(--ink); color: var(--gold-light); }
+  .data-table thead th { padding: 11px 14px; text-align: left; font-weight: 500; letter-spacing: 0.04em; font-size: 0.72rem; text-transform: uppercase; }
+  .data-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  .data-table tbody tr:hover { background: #f0ece0; }
+  .data-table td { padding: 10px 14px; vertical-align: top; }
+  .data-table td.nominal { text-align: right; font-variant-numeric: tabular-nums; font-family: monospace; font-size: 0.8rem; }
+  .badge-status { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 0.7rem; font-weight: 500; }
+  .badge-status.berjalan { background: #e8f5e9; color: #1b5e20; }
+  .badge-status.lunas { background: #e3f2fd; color: #0d47a1; }
+  .badge-status.ulang { background: #fff3e0; color: #bf360c; }
+  .badge-status.khusus { background: #fce4ec; color: #880e4f; }
+  .badge-akad { display: inline-block; padding: 3px 9px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; }
+  .badge-akad.musyarakah { background: #1a3a5c22; color: #1a3a5c; }
+  .badge-akad.mudharabah { background: #c9a84c22; color: #a07a2a; }
+  .badge-akad.saham { background: #2e7d3222; color: #1b5e20; }
+
+  .pagination { display: flex; gap: 6px; align-items: center; justify-content: flex-end; margin-top: 16px; font-size: 0.82rem; }
+  .page-btn { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: "DM Sans", sans-serif; transition: all 0.15s; }
+  .page-btn.active, .page-btn:hover { background: var(--ink); color: var(--gold); border-color: var(--ink); }
+  .page-info { color: var(--muted); margin: 0 6px; }
+
+  /* TOP PENERBIT */
+  .rank-list { display: flex; flex-direction: column; gap: 10px; }
+  .rank-item { display: flex; align-items: center; gap: 12px; }
+  .rank-num { font-family: "Playfair Display", serif; font-size: 1.1rem; color: var(--gold); width: 24px; flex-shrink: 0; }
+  .rank-bar-wrap { flex: 1; background: #e8e2d4; border-radius: 4px; height: 8px; overflow: hidden; }
+  .rank-bar { height: 100%; background: linear-gradient(90deg, var(--ink), #3a5a8c); border-radius: 4px; }
+  .rank-name { font-size: 0.78rem; color: var(--text); min-width: 180px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-val { font-size: 0.78rem; color: var(--muted); min-width: 60px; text-align: right; }
+
+  .section-title { font-family: "Playfair Display", serif; font-size: 1.2rem; color: var(--ink); margin-bottom: 18px; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 40px;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--card);
+  }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--gold); background: #faf7ee; }
+  .drop-zone p { color: var(--muted); font-size: 0.9rem; margin-top: 10px; }
+  .drop-zone .icon { font-size: 2.5rem; }
+
+  @media (max-width: 900px) {
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+    .charts-grid.triple { grid-template-columns: 1fr; }
+    .chart-card.wide { grid-column: span 1; }
+    .main { padding: 16px; }
+    .topbar, .tabs { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>📊 Efek Syariah Analytics</h1>
+    <div class="sub">Dashboard Portofolio & Analisis Risiko</div>
+  </div>
+  <span class="badge" id="total-badge">299 Efek</span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+  <button class="tab-btn" onclick="switchTab('distribusi')">Distribusi</button>
+  <button class="tab-btn" onclick="switchTab('penerbit')">Penerbit</button>
+  <button class="tab-btn" onclick="switchTab('data')">Data Tabel</button>
+</div>
+
+<div class="main">
+
+<!-- TAB: OVERVIEW -->
+<div class="tab-content active" id="tab-overview">
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Total Efek</div>
+      <div class="kpi-value" id="kpi-total">—</div>
+      <div class="kpi-sub">Seluruh instrumen tercatat</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Nominal</div>
+      <div class="kpi-value" id="kpi-nominal">—</div>
+      <div class="kpi-sub">Dalam Miliar Rupiah</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Selesai / Lunas</div>
+      <div class="kpi-value" id="kpi-lunas">—</div>
+      <div class="kpi-sub" id="kpi-lunas-pct">—</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Pemantauan Khusus</div>
+      <div class="kpi-value" id="kpi-khusus">—</div>
+      <div class="kpi-sub" id="kpi-khusus-pct">—</div>
+    </div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi amber">
+      <div class="kpi-label">Penjadwalan Ulang</div>
+      <div class="kpi-value" id="kpi-ulang">—</div>
+      <div class="kpi-sub" id="kpi-ulang-pct">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Bisnis Berjalan</div>
+      <div class="kpi-value" id="kpi-berjalan">—</div>
+      <div class="kpi-sub" id="kpi-berjalan-pct">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Rata-rata Nominal</div>
+      <div class="kpi-value" id="kpi-avg">—</div>
+      <div class="kpi-sub">Miliar per efek</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Rata-rata Nominal Lunas</div>
+      <div class="kpi-value" id="kpi-avg-lunas">—</div>
+      <div class="kpi-sub">Miliar per efek</div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Status Efek</h3>
+      <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Distribusi Jenis Akad</h3>
+      <div class="chart-wrap"><canvas id="chartAkad"></canvas></div>
+    </div>
+    <div class="chart-card wide">
+      <h3>Tren Penerbitan per Tahun (Jumlah Efek)</h3>
+      <div class="chart-wrap tall"><canvas id="chartYear"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: DISTRIBUSI -->
+<div class="tab-content" id="tab-distribusi">
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Distribusi Nominal (Bracket)</h3>
+      <div class="chart-wrap"><canvas id="chartBracket"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Nominal per Akad (Miliar Rp)</h3>
+      <div class="chart-wrap"><canvas id="chartNominalAkad"></canvas></div>
+    </div>
+    <div class="chart-card wide">
+      <h3>Tren Bulanan 2023–2025 (Jumlah Penerbitan)</h3>
+      <div class="chart-wrap xtall"><canvas id="chartMonthly"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Status per Jenis Akad</h3>
+      <div class="chart-wrap tall"><canvas id="chartAkadStatus"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Nominal per Status (Miliar Rp)</h3>
+      <div class="chart-wrap tall"><canvas id="chartNominalStatus"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: PENERBIT -->
+<div class="tab-content" id="tab-penerbit">
+  <div class="charts-grid">
+    <div class="chart-card wide">
+      <h3>Top 10 Penerbit — Total Nominal (Miliar Rp)</h3>
+      <div class="chart-wrap xtall"><canvas id="chartTop10"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card" style="margin-bottom:20px">
+    <h3>Ranking Penerbit — Jumlah Efek Diterbitkan</h3>
+    <div id="rank-list" class="rank-list" style="padding: 8px 0;"></div>
+  </div>
+</div>
+
+<!-- TAB: DATA -->
+<div class="tab-content" id="tab-data">
+
+  <!-- KAMPANYE SEARCH SECTION -->
+  <div class="kampanye-search-section">
+    <div class="kampanye-search-header">
+      <span style="font-size:1.2rem">🔎</span>
+      <h4>Pencarian Kampanye</h4>
+      <span class="kampanye-badge-count" id="kampanye-total-count">0 Kampanye</span>
+    </div>
+    <div class="kampanye-input-wrap" style="position:relative">
+      <input
+        class="kampanye-search-input"
+        id="kampanyeSearchInput"
+        type="text"
+        placeholder="Ketik nama kampanye, kata kunci proyek..."
+        autocomplete="off"
+      >
+      <button class="kampanye-clear-btn" id="kampanyeClearBtn" title="Hapus pencarian">✕</button>
+      <div class="kampanye-dropdown" id="kampanyeDropdown"></div>
+    </div>
+    <div class="kampanye-result-info" id="kampanyeResultInfo"></div>
+  </div>
+
+  <div class="table-controls">
+    <input class="search-box" id="searchInput" type="text" placeholder="🔍  Cari kode efek, penerbit...">
+    <select class="filter-select" id="filterAkad">
+      <option value="">Semua Akad</option>
+      <option value="Musyarakah">Musyarakah</option>
+      <option value="Mudharabah">Mudharabah</option>
+      <option value="Saham">Saham</option>
+    </select>
+    <select class="filter-select" id="filterStatus">
+      <option value="">Semua Status</option>
+      <option value="Bisnis Berjalan">Bisnis Berjalan</option>
+      <option value="Selesai/Lunas">Selesai/Lunas</option>
+      <option value="Penjadwalan Ulang">Penjadwalan Ulang</option>
+      <option value="Pemantauan Khusus*">Pemantauan Khusus</option>
+    </select>
+    <select class="filter-select" id="filterYear">
+      <option value="">Semua Tahun</option>
+      <option value="2021">2021</option>
+      <option value="2022">2022</option>
+      <option value="2023">2023</option>
+      <option value="2024">2024</option>
+      <option value="2025">2025</option>
+      <option value="2026">2026</option>
+    </select>
+    <label class="upload-btn" for="csvUpload">📂 Upload CSV Baru</label>
+    <input type="file" id="csvUpload" accept=".csv" style="display:none" onchange="handleCSVUpload(event)">
+    <span id="table-count" style="color: var(--muted); font-size: 0.82rem; margin-left: auto;"></span>
+  </div>
+  <div style="overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--card);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Kode Efek</th>
+          <th>Penerbit</th>
+          <th>Kampanye</th>
+          <th>Akad</th>
+          <th>Tgl Efektif</th>
+          <th>Tgl Jatuh Tempo</th>
+          <th>Nominal (Rp)</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <div class="pagination" id="pagination"></div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// =================== DATA ===================
+let RAW_DATA = [{"id": "1", "kode_efek": "MIPA-SMY07", "penerbit": "CV MITRA PERKASA", "kampanye": "Pengadaan Pakaian Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2026-03-16", "tanggal_jatuh_tempo": "2026-09-15", "nominal": 1313000000, "keterangan": "Bisnis Berjalan"}, {"id": "2", "kode_efek": "BWKI-SMY02", "penerbit": "PT BUWANA KREASI INTERNASIONAL", "kampanye": "Penyewaan Peralatan Proyek Provision of Anoa FPSO Mooring Chain Replacement Services dari Premier Oil Natuna Sea B.V.", "akad": "Musyarakah", "tanggal_efektif": "2026-02-24", "tanggal_jatuh_tempo": "2026-08-23", "nominal": 5000000000, "keterangan": "Bisnis Berjalan"}, {"id": "3", "kode_efek": "ZAMD-SMY01", "penerbit": "PT ZAM DELTA SUKSES GLOBALINDO", "kampanye": "Proyek Bisnis Laundry Hotel oleh Perusahaan Laundry Laundrea", "akad": "Musyarakah", "tanggal_efektif": "2026-02-18", "tanggal_jatuh_tempo": "2027-02-17", "nominal": 3000000000, "keterangan": "Bisnis Berjalan"}, {"id": "4", "kode_efek": "MASE-SMY01", "penerbit": "PT MULTI ARTHA SEGORO", "kampanye": "Penyediaan Bahan Bakar BBM Solar 170 Ribu Liter untuk PT Patria Maritim Perkasa", "akad": "Musyarakah", "tanggal_efektif": "2026-02-02", "tanggal_jatuh_tempo": "2026-08-01", "nominal": 1400000000, "keterangan": "Bisnis Berjalan"}, {"id": "5", "kode_efek": "KTSS-SMY13", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta sebanyak 243.250 kerudung", "akad": "Musyarakah", "tanggal_efektif": "2026-01-29", "tanggal_jatuh_tempo": "2026-07-28", "nominal": 1231300000, "keterangan": "Bisnis Berjalan"}, {"id": "6", "kode_efek": "WIBI-SMY06", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pekerjaan Transportasi dan Pemasangan Bay Trafo MVA Lokasi GIS Kabil 2 PT PLN Batam", "akad": "Musyarakah", "tanggal_efektif": "2026-01-14", "tanggal_jatuh_tempo": "2026-06-13", "nominal": 3200000000, "keterangan": "Bisnis Berjalan"}, {"id": "7", "kode_efek": "KTSS-SMY12", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta sebanyak 243.250 kerudung", "akad": "Musyarakah", "tanggal_efektif": "2025-12-29", "tanggal_jatuh_tempo": "2026-06-28", "nominal": 1768700000, "keterangan": "Bisnis Berjalan"}, {"id": "8", "kode_efek": "NIFA-SMY01", "penerbit": "PT NIFA PERSADA TEKNINDO", "kampanye": "Pekerjaan Fabrikasi dan PTFE Lining Pipe SSW & RSW Pertamina Dumai", "akad": "Musyarakah", "tanggal_efektif": "2025-12-24", "tanggal_jatuh_tempo": "2026-06-23", "nominal": 2000000000, "keterangan": "Bisnis Berjalan"}, {"id": "9", "kode_efek": "NASC-SMY02", "penerbit": "PT NUSANTARA AGUNG SOLUSI", "kampanye": "Project CNF Franco - Sangata KALTIM dari PT Trans Jaya Niaga untuk Michelin Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2025-12-22", "tanggal_jatuh_tempo": "2026-02-21", "nominal": 2580000000, "keterangan": "Selesai/Lunas"}, {"id": "10", "kode_efek": "ALZR-SMY01", "penerbit": "CV ALAM BERKAH NUSANTARA", "kampanye": "Proyek Pembangunan Sekolah Al-Azhar di Kota Bogor", "akad": "Musyarakah", "tanggal_efektif": "2025-12-18", "tanggal_jatuh_tempo": "2026-12-17", "nominal": 4669700000, "keterangan": "Bisnis Berjalan"}, {"id": "11", "kode_efek": "KEGA-SMY04", "penerbit": "PT KOLEGA ENERGI ABADI", "kampanye": "Pembangunan Pembangkit Listrik Tenaga Surya (PLTS) Integrated Healthcare Indonesia Kapasitas 777,975 Wp", "akad": "Musyarakah", "tanggal_efektif": "2025-12-04", "tanggal_jatuh_tempo": "2026-04-03", "nominal": 2000000000, "keterangan": "Bisnis Berjalan"}, {"id": "12", "kode_efek": "TBDI-SMY01", "penerbit": "PT TRANS BAGUS DIGITALINDO", "kampanye": "Proyek Pengembangan Sistem Informasi SDM (HRIS) SKK Migas", "akad": "Musyarakah", "tanggal_efektif": "2025-12-03", "tanggal_jatuh_tempo": "2026-03-02", "nominal": 1250000000, "keterangan": "Penjadwalan Ulang"}, {"id": "13", "kode_efek": "ZMAS-SMY03", "penerbit": "PT ZMAS GEMILANG KEN", "kampanye": "Pengadaan dan Pemasangan Baja pada RS Mitra Keluarga BSD", "akad": "Musyarakah", "tanggal_efektif": "2025-12-03", "tanggal_jatuh_tempo": "2026-06-02", "nominal": 1500000000, "keterangan": "Bisnis Berjalan"}, {"id": "14", "kode_efek": "IOTE-SMY01", "penerbit": "PT INFORMASI OTOMASI TEKNOLOGI", "kampanye": "Pengadaan dan Pemasangan Electrical Turbin Alternator PG Krebet 2025 dari PT Cipta Tehnik Abadi", "akad": "Musyarakah", "tanggal_efektif": "2025-11-27", "tanggal_jatuh_tempo": "2026-05-26", "nominal": 1000000000, "keterangan": "Bisnis Berjalan"}, {"id": "15", "kode_efek": "SYAF-SMY01", "penerbit": "PT SYAF UNICA INDONESIA", "kampanye": "Pengadaan Alat Kesehatan untuk PT Petrosea Tbk., dan PT Pyridam Farma, Tbk.", "akad": "Musyarakah", "tanggal_efektif": "2025-11-17", "tanggal_jatuh_tempo": "2026-05-16", "nominal": 700000000, "keterangan": "Bisnis Berjalan"}, {"id": "16", "kode_efek": "MIPA-SMY06", "penerbit": "CV MITRA PERKASA", "kampanye": "Pengadaan Jilbab dan Pakaian Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2025-11-17", "tanggal_jatuh_tempo": "2026-05-16", "nominal": 2000000000, "keterangan": "Bisnis Berjalan"}, {"id": "17", "kode_efek": "GENI-SMY03", "penerbit": "PT GEOJAYA TEHNIK", "kampanye": "Project Pekerjaan Rehabilitasi DAS di Lokasi PT PLN (Persero) UIP Kalimantan Timur Tahun 2025", "akad": "Musyarakah", "tanggal_efektif": "2025-11-13", "tanggal_jatuh_tempo": "2026-01-12", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "18", "kode_efek": "WIBI-SMY05", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pekerjaan Transportasi dan Pemasangan Bay Trafo MVA Lokasi GIS Kabil 1 PT PLN Batam", "akad": "Musyarakah", "tanggal_efektif": "2025-11-11", "tanggal_jatuh_tempo": "2026-04-10", "nominal": 2900000000, "keterangan": "Bisnis Berjalan"}, {"id": "19", "kode_efek": "MCBI-SMD08", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan U-Ditch dan Penutup U-Ditch", "akad": "Mudharabah", "tanggal_efektif": "2025-10-22", "tanggal_jatuh_tempo": "2026-04-21", "nominal": 1545000000, "keterangan": "Penjadwalan Ulang"}, {"id": "20", "kode_efek": "TKNO-SMY03", "penerbit": "PT TEKNO KLOP INDONESIA", "kampanye": "Project Sensor Water Quality untuk PT Jasa Tirta Energi", "akad": "Musyarakah", "tanggal_efektif": "2025-10-14", "tanggal_jatuh_tempo": "2026-03-13", "nominal": 950000000, "keterangan": "Selesai/Lunas"}, {"id": "21", "kode_efek": "FIAH-SMY02", "penerbit": "PT FIO AMANAH PERDANA", "kampanye": "Pengadaan dan Penjualan Ticket Seat Umrah", "akad": "Musyarakah", "tanggal_efektif": "2025-09-29", "tanggal_jatuh_tempo": "2026-07-28", "nominal": 2000000000, "keterangan": "Bisnis Berjalan"}, {"id": "22", "kode_efek": "PMBA-SMY02", "penerbit": "PT PATRA MITRA BERKAH ABADI", "kampanye": "Pekerjaan Pembangunan Gedung Lanjutan RS MMC Jakarta", "akad": "Musyarakah", "tanggal_efektif": "2025-09-29", "tanggal_jatuh_tempo": "2026-03-28", "nominal": 2828200000, "keterangan": "Penjadwalan Ulang"}, {"id": "23", "kode_efek": "CDAS-SMY20", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan FTTH ODC-ODP Sepanjang Rel KAI", "akad": "Musyarakah", "tanggal_efektif": "2025-09-24", "tanggal_jatuh_tempo": "2026-03-23", "nominal": 1000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "24", "kode_efek": "ENVR-SMY01", "penerbit": "PT ENVIRO TOTAL SOLUSI", "kampanye": "Proyek Building Management Kawasan Kementerian Pekerjaan Umum (Pengelolaan Sampah di TPS3R Kementerian PU) dari PT Teknika Inti Perkasa", "akad": "Musyarakah", "tanggal_efektif": "2025-08-28", "tanggal_jatuh_tempo": "2026-03-27", "nominal": 550000000, "keterangan": "Selesai/Lunas"}, {"id": "25", "kode_efek": "NASC-SMY01", "penerbit": "PT NUSANTARA AGUNG SOLUSI", "kampanye": "Project CNF Franco - Sangata KALTIM dari PT Trans Jaya Niaga untuk Michelin Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2025-08-14", "tanggal_jatuh_tempo": "2025-10-13", "nominal": 2460000000, "keterangan": "Selesai/Lunas"}, {"id": "26", "kode_efek": "BIMJ-SMY01", "penerbit": "PT BIOSIS MULTI JAYA", "kampanye": "Pengadaan Jasa Cleaning Service untuk Istana Kepresidenan Bogor, Kementerian Keuangan Republik Indonesia, Badan Pemeriksa Keuangan Republik Indonesia dan Pusat Pengelolaan Komplek Kemayoran", "akad": "Musyarakah", "tanggal_efektif": "2025-08-13", "tanggal_jatuh_tempo": "2026-04-12", "nominal": 4500000000, "keterangan": "Bisnis Berjalan"}, {"id": "27", "kode_efek": "RMEN-SMY03", "penerbit": "CV RIAU MITRA ENERGI", "kampanye": "Pengadaan Material Cangkang Sawit PT Cikarang Listrindo,Tbk dari PT Prima Khatulistiwa Sinergi", "akad": "Musyarakah", "tanggal_efektif": "2025-08-08", "tanggal_jatuh_tempo": "2026-02-07", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "28", "kode_efek": "KEGA-SMY03", "penerbit": "PT KOLEGA ENERGI ABADI", "kampanye": "Pembangunan Pembangkit Listrik Tenaga Surya PT Sumber Indah Perkasa (Member of SMART Tbk.)", "akad": "Musyarakah", "tanggal_efektif": "2025-08-06", "tanggal_jatuh_tempo": "2026-01-05", "nominal": 2500000000, "keterangan": "Penjadwalan Ulang"}, {"id": "29", "kode_efek": "CDAS-SMY18", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi dari PT iForte Solusi Infotek Tahap 5", "akad": "Musyarakah", "tanggal_efektif": "2025-07-24", "tanggal_jatuh_tempo": "2026-01-23", "nominal": 1190000000, "keterangan": "Penjadwalan Ulang"}, {"id": "30", "kode_efek": "MIPA-SMY05", "penerbit": "CV MITRA PERKASA", "kampanye": "Project Pengadaan Jilbab dan Pakaian Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2025-07-23", "tanggal_jatuh_tempo": "2026-01-22", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "31", "kode_efek": "MIKS-SMY05", "penerbit": "PT MITRA KREASINDO SINERGITAMA", "kampanye": "Pekerjaan FO Lastmile dan Aktivasi Pelanggan ISP/Rektifikasi Kabel FO PT iForte Solusi Infotek Tahap 2", "akad": "Musyarakah", "tanggal_efektif": "2025-06-19", "tanggal_jatuh_tempo": "2025-12-18", "nominal": 823000000, "keterangan": "Penjadwalan Ulang"}, {"id": "32", "kode_efek": "CDAS-SMY17", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi dari PT iForte Solusi Infotek Tahap 4", "akad": "Musyarakah", "tanggal_efektif": "2025-06-16", "tanggal_jatuh_tempo": "2025-11-15", "nominal": 1033000000, "keterangan": "Penjadwalan Ulang"}, {"id": "33", "kode_efek": "MIRK-SMY03", "penerbit": "PT MITRA REKA KONSTRUKSI", "kampanye": "Instalasi Jaringan Listrik Project MCIP Washing Plant dari PT Energia Prima Nusantara (ASTRA Group)", "akad": "Musyarakah", "tanggal_efektif": "2025-06-13", "tanggal_jatuh_tempo": "2026-01-12", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "34", "kode_efek": "RSAA-SMY01", "penerbit": "PT RIZKI SAFAKHA ABADI", "kampanye": "Paket Pekerjaan dengan End User Pertamina Group", "akad": "Musyarakah", "tanggal_efektif": "2025-06-12", "tanggal_jatuh_tempo": "2026-02-11", "nominal": 1570000000, "keterangan": "Penjadwalan Ulang"}, {"id": "35", "kode_efek": "KGBE-SMY02", "penerbit": "PT KENDI GENTONG BERLIAN", "kampanye": "Pengadaan Pipe & FRP Material untuk PT Indah Kiat Pulp & Paper Tbk.", "akad": "Musyarakah", "tanggal_efektif": "2025-06-04", "tanggal_jatuh_tempo": "2026-04-03", "nominal": 2092000000, "keterangan": "Bisnis Berjalan"}, {"id": "36", "kode_efek": "ZAMA-SMY04", "penerbit": "PT ZAFFANT MULTI ANUGRAH", "kampanye": "Pengadaan Pakaian Muslim Brand MyShawl Tahap 1", "akad": "Musyarakah", "tanggal_efektif": "2025-05-23", "tanggal_jatuh_tempo": "2026-03-22", "nominal": 1400000000, "keterangan": "Selesai/Lunas"}, {"id": "37", "kode_efek": "RMEN-SMD02", "penerbit": "CV RIAU MITRA ENERGI", "kampanye": "Pengadaan Material Proyek PLTS SUN Energy dari PT Prima Khatulistiwa Sinergi", "akad": "Mudharabah", "tanggal_efektif": "2025-05-21", "tanggal_jatuh_tempo": "2025-08-20", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "38", "kode_efek": "PMBA-SMY01", "penerbit": "PT PATRA MITRA BERKAH ABADI", "kampanye": "Project Renovasi Lantai 4 RS MMC Jakarta dari PT Kosala Agung Metropolitan", "akad": "Musyarakah", "tanggal_efektif": "2025-05-21", "tanggal_jatuh_tempo": "2025-11-20", "nominal": 5000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "39", "kode_efek": "OSAA-SMY03", "penerbit": "PT OSA TRIDAYA INDO SOLUSI", "kampanye": "Pengadaan Barang Medis Habis Pakai (BMHP) di RSUD Dompu Kab. Dompu", "akad": "Musyarakah", "tanggal_efektif": "2025-05-15", "tanggal_jatuh_tempo": "2025-11-14", "nominal": 1000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "40", "kode_efek": "OSAA-SMY02", "penerbit": "PT OSA TRIDAYA INDO SOLUSI", "kampanye": "Pengadaan Barang Medis Habis Pakai (BMHP) di RSUD Praya Kab. Lombok Tengah", "akad": "Musyarakah", "tanggal_efektif": "2025-05-15", "tanggal_jatuh_tempo": "2025-11-14", "nominal": 4000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "41", "kode_efek": "KEGA-SMY02", "penerbit": "PT KOLEGA ENERGI ABADI", "kampanye": "Proyek PLTS PT Kanemory Food Service 637.200 Wp", "akad": "Musyarakah", "tanggal_efektif": "2025-05-09", "tanggal_jatuh_tempo": "2025-09-08", "nominal": 2500000000, "keterangan": "Selesai/Lunas"}, {"id": "42", "kode_efek": "RMEN-SMD01", "penerbit": "CV RIAU MITRA ENERGI", "kampanye": "Pengadaan Material Proyek PLTS SUNTERRA dari PT Prima Khatulistiwa Sinergi", "akad": "Mudharabah", "tanggal_efektif": "2025-05-07", "tanggal_jatuh_tempo": "2025-08-06", "nominal": 925000000, "keterangan": "Selesai/Lunas"}, {"id": "43", "kode_efek": "TBPA-SMY01", "penerbit": "PT TRIGUNA BANGUN PERSADA", "kampanye": "Pekerjaan Pembangunan Nimo Land Ciater dari PT Nimo Hotel & Resort", "akad": "Musyarakah", "tanggal_efektif": "2025-04-22", "tanggal_jatuh_tempo": "2026-04-21", "nominal": 5000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "44", "kode_efek": "CDAS-SMY16", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi dari PT iForte Solusi Infotek Tahap 3", "akad": "Musyarakah", "tanggal_efektif": "2025-04-22", "tanggal_jatuh_tempo": "2025-10-21", "nominal": 1582000000, "keterangan": "Penjadwalan Ulang"}, {"id": "45", "kode_efek": "MIPA-SMY04", "penerbit": "CV MITRA PERKASA", "kampanye": "Project Pengadaan Jilbab Bergo Basic untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2025-04-15", "tanggal_jatuh_tempo": "2025-10-14", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "46", "kode_efek": "SISI-SMY02", "penerbit": "PT INFITECH SOLUSI INDONESIA", "kampanye": "Pekerjaan Core Autonomous Network 2024", "akad": "Musyarakah", "tanggal_efektif": "2025-04-08", "tanggal_jatuh_tempo": "2025-10-07", "nominal": 4900000000, "keterangan": "Penjadwalan Ulang"}, {"id": "47", "kode_efek": "ZMAS-SMY02", "penerbit": "PT ZMAS GEMILANG KEN", "kampanye": "Pekerjaan Strutting Baja dari PT Tatamulia Nusantara Indah", "akad": "Musyarakah", "tanggal_efektif": "2025-03-24", "tanggal_jatuh_tempo": "2025-09-23", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "48", "kode_efek": "GENI-SMY02", "penerbit": "PT GEOJAYA TEHNIK", "kampanye": "Project Pengurusan IPPKH UPT Bengkulu dan UPT Padang dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2025-03-21", "tanggal_jatuh_tempo": "2026-02-20", "nominal": 3348300000, "keterangan": "Penjadwalan Ulang"}, {"id": "49", "kode_efek": "SISI-SMY01", "penerbit": "PT INFITECH SOLUSI INDONESIA", "kampanye": "Pekerjaan TSA Lab Device tahun 2024", "akad": "Musyarakah", "tanggal_efektif": "2025-03-17", "tanggal_jatuh_tempo": "2025-07-16", "nominal": 4000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "50", "kode_efek": "TKNO-SMY02", "penerbit": "PT TEKNO KLOP INDONESIA", "kampanye": "Project Pengadaan Alat Laboratorium untuk Lemigas dan PT Intertek Utama Services", "akad": "Musyarakah", "tanggal_efektif": "2025-03-12", "tanggal_jatuh_tempo": "2025-09-11", "nominal": 647000000, "keterangan": "Selesai/Lunas"}, {"id": "51", "kode_efek": "MIKS-SMY04", "penerbit": "PT MITRA KREASINDO SINERGITAMA", "kampanye": "Pekerjaan FO Lastmile dan Aktivasi Pelanggan ISP/Rektifikasi Kabel FO PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2025-03-11", "tanggal_jatuh_tempo": "2025-09-10", "nominal": 1010000000, "keterangan": "Penjadwalan Ulang"}, {"id": "52", "kode_efek": "PKSI-SMY18", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Supply Cangkang Sawit untuk PT Cikarang Listrindo Tbk dan Co-Firing Project PLTU", "akad": "Musyarakah", "tanggal_efektif": "2025-03-10", "tanggal_jatuh_tempo": "2026-03-09", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "53", "kode_efek": "KEGA-SMY01", "penerbit": "PT KOLEGA ENERGI ABADI", "kampanye": "Proyek PLTS PT Sarihusada Generasi Mahardika Klaten 827 kWp", "akad": "Musyarakah", "tanggal_efektif": "2025-03-04", "tanggal_jatuh_tempo": "2025-07-03", "nominal": 1100000000, "keterangan": "Selesai/Lunas"}, {"id": "54", "kode_efek": "BRKH-SMY01", "penerbit": "PT BERKAH BERDAYA JAYA", "kampanye": "Penyertaan Modal Kerja Pengadaan dan Instalasi Proteksi Petir PLN PT TESLA DAYA ELEKTRIKA", "akad": "Musyarakah", "tanggal_efektif": "2025-02-21", "tanggal_jatuh_tempo": "2025-08-20", "nominal": 6050000000, "keterangan": "Selesai/Lunas"}, {"id": "55", "kode_efek": "NACA-SMY01", "penerbit": "PT NIAGA CEMERLANG UTAMA", "kampanye": "Project Pengadaan Jilbab untuk PT Bersama Zatta Jaya (Elzatta)", "akad": "Musyarakah", "tanggal_efektif": "2025-02-17", "tanggal_jatuh_tempo": "2025-05-16", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "56", "kode_efek": "GESM-SMY06", "penerbit": "PT GEMILANG SUKSES MANDIRI", "kampanye": "Modal Kerja 1 (Satu) Tahun Untuk Existing Customer dan New Customer Tahap 1 Tahun 2025 dari PT Gemilang Sukses Mandiri", "akad": "Musyarakah", "tanggal_efektif": "2025-02-12", "tanggal_jatuh_tempo": "2026-02-11", "nominal": 3300000000, "keterangan": "Penjadwalan Ulang"}, {"id": "57", "kode_efek": "INAB-SMY02", "penerbit": "PT INA NATA BOGA", "kampanye": "Produksi Kue Kering Brand Ina Cookies Cake and Gift", "akad": "Musyarakah", "tanggal_efektif": "2025-01-23", "tanggal_jatuh_tempo": "2025-04-22", "nominal": 2210700000, "keterangan": "Selesai/Lunas"}, {"id": "58", "kode_efek": "CDAS-SMY15", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi dari PT. iForte Solusi Infotek Tahap 2", "akad": "Musyarakah", "tanggal_efektif": "2025-01-22", "tanggal_jatuh_tempo": "2025-07-21", "nominal": 769000000, "keterangan": "Selesai/Lunas"}, {"id": "59", "kode_efek": "PKSI-SMY17", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Bahan Bakar Biomassa Cangkang Sawit dari PT PLN Indonesia Power PLTU Sintang", "akad": "Musyarakah", "tanggal_efektif": "2025-01-21", "tanggal_jatuh_tempo": "2025-04-20", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "60", "kode_efek": "MIPA-SMY03", "penerbit": "CV MITRA PERKASA", "kampanye": "Project Pengadaan Busana Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2025-01-16", "tanggal_jatuh_tempo": "2025-07-15", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "61", "kode_efek": "CITE-SMY07", "penerbit": "PT CITIA ENGINEERING INDONESIA", "kampanye": "Project IPX-3-Area Turn Around Pertamina RU IV Cilacap dari PT Putranata Adi Mandiri", "akad": "Musyarakah", "tanggal_efektif": "2025-01-14", "tanggal_jatuh_tempo": "2025-08-13", "nominal": 1500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "62", "kode_efek": "INAB-SMY01", "penerbit": "PT INA NATA BOGA", "kampanye": "Produksi Kue Kering Brand Ina Cookies Cake and Gift", "akad": "Musyarakah", "tanggal_efektif": "2025-01-06", "tanggal_jatuh_tempo": "2025-04-05", "nominal": 6212800000, "keterangan": "Selesai/Lunas"}, {"id": "63", "kode_efek": "EJHT-SMY02", "penerbit": "PT EJAHIT APPAREL INDONESIA", "kampanye": "Pengadaan Pakaian Muslim Sarimbit untuk Brand Kakha Series Tahap 2", "akad": "Musyarakah", "tanggal_efektif": "2024-12-30", "tanggal_jatuh_tempo": "2025-03-29", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "64", "kode_efek": "CARC-SMY03", "penerbit": "PT ARYA MANDIRI INVESTAMA", "kampanye": "Pembelian 9 Unit Mobil dari PT Istana Auto Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2024-12-23", "tanggal_jatuh_tempo": "2025-02-22", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "65", "kode_efek": "KTSS-SMY10", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-12-23", "tanggal_jatuh_tempo": "2025-06-22", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "66", "kode_efek": "MIKS-SMY03", "penerbit": "PT MITRA KREASINDO SINERGITAMA", "kampanye": "Pekerjaan Instalasi Kabel FO Lastmile dan Aktivasi Pelanggan ISP PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2024-12-17", "tanggal_jatuh_tempo": "2025-06-16", "nominal": 470000000, "keterangan": "Selesai/Lunas"}, {"id": "67", "kode_efek": "CDAS-SMY14", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi dari PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2024-12-13", "tanggal_jatuh_tempo": "2025-08-12", "nominal": 2700000000, "keterangan": "Penjadwalan Ulang"}, {"id": "68", "kode_efek": "EJHT-SMY01", "penerbit": "PT EJAHIT APPAREL INDONESIA", "kampanye": "Pengadaan Pakaian Muslim Sarimbit untuk Brand Kakha Series", "akad": "Musyarakah", "tanggal_efektif": "2024-12-12", "tanggal_jatuh_tempo": "2025-04-11", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "69", "kode_efek": "RZAA-SMY02", "penerbit": "PT RIZKI ANUGERAH ABADI", "kampanye": "Paket Pekerjaan dengan End User Pertamina Group", "akad": "Musyarakah", "tanggal_efektif": "2024-12-10", "tanggal_jatuh_tempo": "2025-06-09", "nominal": 865000000, "keterangan": "Selesai/Lunas"}, {"id": "70", "kode_efek": "AMAM-SMY02", "penerbit": "PT AMANAH AKHLAK MULIA", "kampanye": "Modal Kerja Pengadaan Jasa Logistik dan Pengadaan Barang Tahap 2 untuk Customer Perusahaan Nasional dan Multinasional", "akad": "Musyarakah", "tanggal_efektif": "2024-11-29", "tanggal_jatuh_tempo": "2025-11-28", "nominal": 1439400000, "keterangan": "Selesai/Lunas"}, {"id": "71", "kode_efek": "PKSI-SMY16", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Bahan Bakar Biomassa Cangkang Sawit dari PT PLN Indonesia Power PLTU Sintang", "akad": "Musyarakah", "tanggal_efektif": "2024-11-28", "tanggal_jatuh_tempo": "2025-02-27", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "72", "kode_efek": "LABS-SMY03", "penerbit": "PT LAB SISTEMATIKA INDONESIA", "kampanye": "Pengadaan Alat Laboratorium Rigaku untuk Pertamina Geothermal Energy (PGE) dan 2 Universitas Negeri", "akad": "Musyarakah", "tanggal_efektif": "2024-11-22", "tanggal_jatuh_tempo": "2025-02-21", "nominal": 3715200000, "keterangan": "Selesai/Lunas"}, {"id": "73", "kode_efek": "INAG-SMY02", "penerbit": "PT INOVASI ANAK NEGERI", "kampanye": "Pengadaan Mesin Minyak Kelapa, Alat Ekonomi Produktif, Mesin Spray Dryer, dan Mesin Retort", "akad": "Musyarakah", "tanggal_efektif": "2024-11-21", "tanggal_jatuh_tempo": "2025-02-20", "nominal": 580000000, "keterangan": "Selesai/Lunas"}, {"id": "74", "kode_efek": "STEC-SMY04", "penerbit": "PT SAINS TEKNIK ECOSOLUSINDO", "kampanye": "Paket Pekerjaan Renovasi Laboratorium dari Kementrian Kesehatan RI untuk 2 RSUD", "akad": "Musyarakah", "tanggal_efektif": "2024-11-15", "tanggal_jatuh_tempo": "2025-04-14", "nominal": 1300000000, "keterangan": "Selesai/Lunas"}, {"id": "75", "kode_efek": "AMDP-SMY01", "penerbit": "PT ARYA MANDIRI DIGITAL", "kampanye": "Jual Beli Aset Real Estate", "akad": "Musyarakah", "tanggal_efektif": "2024-11-11", "tanggal_jatuh_tempo": "2025-02-10", "nominal": 4000000000, "keterangan": "Selesai/Lunas"}, {"id": "76", "kode_efek": "DTRE-SMY02", "penerbit": "PT DTHREE SUKSES MULIA", "kampanye": "Pengadaan Busana Muslim Brand Dthree Edisi Ramadhan & Idul Fitri 2025", "akad": "Musyarakah", "tanggal_efektif": "2024-11-07", "tanggal_jatuh_tempo": "2025-04-06", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "77", "kode_efek": "MIPA-SMY02", "penerbit": "CV MITRA PERKASA", "kampanye": "Project Pengadaan Bahan Busana Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-11-05", "tanggal_jatuh_tempo": "2025-05-04", "nominal": 1806600000, "keterangan": "Selesai/Lunas"}, {"id": "78", "kode_efek": "TSLA-SMY05", "penerbit": "PT TESLA DAYA ELEKTRIKA", "kampanye": "Pekerjaan Pengadaan dan Pemasangan Instalasi Proteksi Petir UPT Palangkaraya dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2024-11-04", "tanggal_jatuh_tempo": "2025-03-03", "nominal": 3220000000, "keterangan": "Selesai/Lunas"}, {"id": "79", "kode_efek": "TSMO-SMY02", "penerbit": "PT TREDCO SARANA MEKANINDO", "kampanye": "Proyek Pengadaan Barang Kepada Pertamina (group) dan Perusahaan Petrokimia", "akad": "Musyarakah", "tanggal_efektif": "2024-10-25", "tanggal_jatuh_tempo": "2025-04-24", "nominal": 820000000, "keterangan": "Selesai/Lunas"}, {"id": "80", "kode_efek": "STIK", "penerbit": "PT MANSHURAH KULINER NUSANTARA", "kampanye": "Steak Industry Right Issue", "akad": "Saham", "tanggal_efektif": "2024-10-25", "tanggal_jatuh_tempo": "0000-00-00", "nominal": 2869079148, "keterangan": "Bisnis Berjalan"}, {"id": "81", "kode_efek": "PKSI-SMY15", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Pengadaan Biomassa Cangkang Sawit Untuk PLTU milik PLN", "akad": "Musyarakah", "tanggal_efektif": "2024-10-22", "tanggal_jatuh_tempo": "2024-12-21", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "82", "kode_efek": "FTSE-SMY01", "penerbit": "PT FABILA TEKNIK SEJAHTERA", "kampanye": "Project Submarine Hose dan Buoyancy Tank dari PT Pertamina Hulu Energi (PHE) OSES", "akad": "Musyarakah", "tanggal_efektif": "2024-10-17", "tanggal_jatuh_tempo": "2025-02-16", "nominal": 10000000000, "keterangan": "Selesai/Lunas"}, {"id": "83", "kode_efek": "CITE-SMY06", "penerbit": "PT CITIA ENGINEERING INDONESIA", "kampanye": "Project Pemeliharaan ATG dan TAS dari PT Pertamina", "akad": "Musyarakah", "tanggal_efektif": "2024-10-14", "tanggal_jatuh_tempo": "2025-05-13", "nominal": 604000000, "keterangan": "Selesai/Lunas"}, {"id": "84", "kode_efek": "YZTE-SMY07", "penerbit": "PT YAZTECH ENGINEERING SOLUSINDO", "kampanye": "Pengadaan Peralatan Elektronik dan Pendukungnya pada Dinas Kependudukan dan Pencatatan Sipil Kabupaten Bogor dan LPP Kantor Pusat TVRI", "akad": "Musyarakah", "tanggal_efektif": "2024-10-07", "tanggal_jatuh_tempo": "2025-01-06", "nominal": 8000000000, "keterangan": "Selesai/Lunas"}, {"id": "85", "kode_efek": "TSLA-SMY04", "penerbit": "PT TESLA DAYA ELEKTRIKA", "kampanye": "Pekerjaan Pengadaan dan Pemasangan Proteksi Instalasi Petir UPT Balikpapan dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2024-10-07", "tanggal_jatuh_tempo": "2025-01-06", "nominal": 2815000000, "keterangan": "Selesai/Lunas"}, {"id": "86", "kode_efek": "FDSN-SMY01", "penerbit": "PT FADSAN INDONESIA GROUP", "kampanye": "Pengadaan Busana Muslim Dewasa dan Anak untuk Ramadhan & Idul Fitri Tahun 2025", "akad": "Musyarakah", "tanggal_efektif": "2024-10-07", "tanggal_jatuh_tempo": "2025-05-06", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "87", "kode_efek": "OSAA-SMY01", "penerbit": "PT OSA TRIDAYA INDO SOLUSI", "kampanye": "Pengadaan Barang Medis Habis Pakai (BMHP) di RSUD Praya Kabupaten Lombok Tengah", "akad": "Musyarakah", "tanggal_efektif": "2024-10-03", "tanggal_jatuh_tempo": "2025-01-02", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "88", "kode_efek": "MIKS-SMY02", "penerbit": "PT MITRA KREASINDO SINERGITAMA", "kampanye": "Pekerjaan Reguler Connectivity FO PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2024-09-27", "tanggal_jatuh_tempo": "2025-03-26", "nominal": 500000000, "keterangan": "Selesai/Lunas"}, {"id": "89", "kode_efek": "PKSI-SMY14", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell dari PT Cikarang Listrindo Tbk", "akad": "Musyarakah", "tanggal_efektif": "2024-09-23", "tanggal_jatuh_tempo": "2024-11-22", "nominal": 5000000000, "keterangan": "Selesai/Lunas"}, {"id": "90", "kode_efek": "SHAI-SMY07", "penerbit": "PT SHIGEI APPAREL INDONESIA", "kampanye": "Pengadaan Hijab dan Busana Muslim untuk Shafira dan Zoya", "akad": "Musyarakah", "tanggal_efektif": "2024-09-10", "tanggal_jatuh_tempo": "2025-03-09", "nominal": 2400000000, "keterangan": "Pemantauan Khusus*"}, {"id": "91", "kode_efek": "TSMO-SMY01", "penerbit": "PT TREDCO SARANA MEKANINDO", "kampanye": "Proyek Pengadaan Barang Kepada Pertamina (group) dan Perusahaan Petrokimia", "akad": "Musyarakah", "tanggal_efektif": "2024-08-29", "tanggal_jatuh_tempo": "2025-02-28", "nominal": 2000000000, "keterangan": "Penjadwalan Ulang"}, {"id": "92", "kode_efek": "PABS-SMY07", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Project Pengadaan Reagent Pendukung Penelitian Next Generation Sequencing untuk Pemerintah dan Swasta", "akad": "Musyarakah", "tanggal_efektif": "2024-08-27", "tanggal_jatuh_tempo": "2024-12-26", "nominal": 2355300000, "keterangan": "Selesai/Lunas"}, {"id": "93", "kode_efek": "BITS-SMY01", "penerbit": "PT BIOGENOME TOTAL SOLUSI", "kampanye": "Project Pengadaan Alat Single Cell Sequencing dan Alat Laboratorium Umum untuk Customers dari Universitas Negeri dan Swasta", "akad": "Musyarakah", "tanggal_efektif": "2024-08-27", "tanggal_jatuh_tempo": "2024-11-26", "nominal": 1570000000, "keterangan": "Selesai/Lunas"}, {"id": "94", "kode_efek": "PKSI-SMY13", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell dari PT Kahatex", "akad": "Musyarakah", "tanggal_efektif": "2024-08-26", "tanggal_jatuh_tempo": "2024-10-25", "nominal": 1490000000, "keterangan": "Selesai/Lunas"}, {"id": "95", "kode_efek": "TSLA-SMY03", "penerbit": "PT TESLA DAYA ELEKTRIKA", "kampanye": "Pekerjaan Pengadaan dan Pemasangan Proteksi Petir DGS UPT Kaltimra dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2024-08-20", "tanggal_jatuh_tempo": "2024-12-19", "nominal": 4040000000, "keterangan": "Selesai/Lunas"}, {"id": "96", "kode_efek": "PABS-SMY06", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Project Pengadaan Reagent Pendukung Penelitian Next Generation Sequencing untuk Pemerintah dan Swasta", "akad": "Musyarakah", "tanggal_efektif": "2024-08-14", "tanggal_jatuh_tempo": "2024-12-13", "nominal": 3467700000, "keterangan": "Selesai/Lunas"}, {"id": "97", "kode_efek": "KTSS-SMY09", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-08-13", "tanggal_jatuh_tempo": "2025-02-12", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "98", "kode_efek": "MCBI-SMD07", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan U-Ditch, Penutup U-Ditch, Saluran U-Ditch dan Box Culvert", "akad": "Mudharabah", "tanggal_efektif": "2024-08-09", "tanggal_jatuh_tempo": "2025-02-08", "nominal": 2696000000, "keterangan": "Selesai/Lunas"}, {"id": "99", "kode_efek": "MMUA-SMY01", "penerbit": "PT MATRA MITRA UTAMA", "kampanye": "Pekerjaan Arsitek Struktur & MEP Masjid Al-Riyadl Cianjur, CSR Cianjur Earthquake Recovery Construction", "akad": "Musyarakah", "tanggal_efektif": "2024-07-31", "tanggal_jatuh_tempo": "2025-03-02", "nominal": 500000000, "keterangan": "Selesai/Lunas"}, {"id": "100", "kode_efek": "INAG-SMY01", "penerbit": "PT INOVASI ANAK NEGERI", "kampanye": "Pengadaan Mesin untuk Dinas Koperasi, Usaha Kecil Menengah, Perindustrian, dan Perdagangan Kab. Solok serta Politeknik Negeri Nusa Utara, Sangihe", "akad": "Musyarakah", "tanggal_efektif": "2024-07-24", "tanggal_jatuh_tempo": "2024-10-23", "nominal": 550000000, "keterangan": "Selesai/Lunas"}, {"id": "101", "kode_efek": "SHAI-SMY06", "penerbit": "PT SHAFIRA APPAREL INDONESIA", "kampanye": "Pengadaan Busana Muslim untuk Shafira dan Zoya", "akad": "Musyarakah", "tanggal_efektif": "2024-07-18", "tanggal_jatuh_tempo": "2025-01-17", "nominal": 2510000000, "keterangan": "Pemantauan Khusus*"}, {"id": "102", "kode_efek": "SALA-SMY01", "penerbit": "PT SALAKADOMAS NUSANTARA", "kampanye": "Pembangunan 20 Unit Rumah pada Perumahan Laladon Indah Baru 2, Bogor", "akad": "Musyarakah", "tanggal_efektif": "2024-07-18", "tanggal_jatuh_tempo": "2025-07-17", "nominal": 1049000000, "keterangan": "Pemantauan Khusus*"}, {"id": "103", "kode_efek": "CITE-SMY05", "penerbit": "PT CITIA ENGINEERING INDONESIA", "kampanye": "Pekerjaan Management Execution Service Untuk ROLLS-ROYCE dari PT Hexa Prima Mekanikal", "akad": "Musyarakah", "tanggal_efektif": "2024-07-18", "tanggal_jatuh_tempo": "2025-03-17", "nominal": 1575000000, "keterangan": "Pemantauan Khusus*"}, {"id": "104", "kode_efek": "PKSI-SMY12", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell dari PT Kahatex", "akad": "Musyarakah", "tanggal_efektif": "2024-07-04", "tanggal_jatuh_tempo": "2024-09-03", "nominal": 5000000000, "keterangan": "Selesai/Lunas"}, {"id": "105", "kode_efek": "SHAI-SMY05", "penerbit": "PT SHAFIRA APPAREL INDONESIA", "kampanye": "Pengadaan Pakaian Muslim untuk Shafira", "akad": "Musyarakah", "tanggal_efektif": "2024-06-28", "tanggal_jatuh_tempo": "2024-12-27", "nominal": 2515000000, "keterangan": "Pemantauan Khusus*"}, {"id": "106", "kode_efek": "STEC-SMY03", "penerbit": "PT SAINS TEKNIK ECOSOLUSINDO", "kampanye": "Pembangunan Full Package Modular Operation Theater dari PT Mandiri Pratama Cemerlang untuk 2 RSUD di Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2024-06-27", "tanggal_jatuh_tempo": "2024-10-26", "nominal": 1380000000, "keterangan": "Selesai/Lunas"}, {"id": "107", "kode_efek": "ZMAS-SMD01", "penerbit": "PT ZMAS GEMILANG KEN", "kampanye": "Pekerjaan Strutting Proyek RS Eka Hospital\u00a0BSD", "akad": "Mudharabah", "tanggal_efektif": "2024-06-21", "tanggal_jatuh_tempo": "2024-11-20", "nominal": 1528000000, "keterangan": "Selesai/Lunas"}, {"id": "108", "kode_efek": "WIBI-SMY04", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pekerjaan Power Transformer di Pertamina Refinery Unit II Dumai", "akad": "Musyarakah", "tanggal_efektif": "2024-06-21", "tanggal_jatuh_tempo": "2024-11-20", "nominal": 5000000000, "keterangan": "Selesai/Lunas"}, {"id": "109", "kode_efek": "ALBA-SMY02", "penerbit": "PT ALBATA KARYA BAHAGIA", "kampanye": "Pengadaan Produk Hijab dan Dress Muslimah Brand Albatahijab", "akad": "Musyarakah", "tanggal_efektif": "2024-06-20", "tanggal_jatuh_tempo": "2025-05-19", "nominal": 1200000000, "keterangan": "Selesai/Lunas"}, {"id": "110", "kode_efek": "KTSS-SMY08", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-06-19", "tanggal_jatuh_tempo": "2024-10-18", "nominal": 2400000000, "keterangan": "Selesai/Lunas"}, {"id": "111", "kode_efek": "TSLA-SMY02", "penerbit": "PT TESLA DAYA ELEKTRIKA", "kampanye": "Pekerjaan Pengadaan dan Pemasangan Proteksi Petir DGS UPT Pontianak dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2024-06-12", "tanggal_jatuh_tempo": "2024-12-11", "nominal": 3145000000, "keterangan": "Selesai/Lunas"}, {"id": "112", "kode_efek": "PKSI-SMY11", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Instalasi PLTS dari PT Sumberdaya Pembangunan Energi untuk PT Sankeikid Manutec Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2024-06-12", "tanggal_jatuh_tempo": "2024-09-11", "nominal": 800000000, "keterangan": "Selesai/Lunas"}, {"id": "113", "kode_efek": "ZAMA-SMY03", "penerbit": "PT ZAFFANT MULTI ANUGRAH", "kampanye": "Pengadaan Pakaian Muslim Brand MyShawl", "akad": "Musyarakah", "tanggal_efektif": "2024-06-05", "tanggal_jatuh_tempo": "2025-04-04", "nominal": 900000000, "keterangan": "Selesai/Lunas"}, {"id": "114", "kode_efek": "RZAA-SMY01", "penerbit": "PT RIZKI ANUGERAH ABADI", "kampanye": "Paket Pekerjaan dengan End User Pertamina Group", "akad": "Musyarakah", "tanggal_efektif": "2024-05-30", "tanggal_jatuh_tempo": "2024-11-29", "nominal": 920000000, "keterangan": "Selesai/Lunas"}, {"id": "115", "kode_efek": "IDTS-SMY04", "penerbit": "PT INDOTECH SCIENTIFIC", "kampanye": "Project Pengadaan 1 Unit Alat Laboratorium HPLC Amino Acid dengan Calon User Universitas Negeri di Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2024-05-27", "tanggal_jatuh_tempo": "2024-11-26", "nominal": 1650000000, "keterangan": "Selesai/Lunas"}, {"id": "116", "kode_efek": "CITE-SMY04", "penerbit": "PT CITIA ENGINEERING INDONESIA", "kampanye": "Project Pemeliharaan ATG dan TAS dari PT Pertamina", "akad": "Musyarakah", "tanggal_efektif": "2024-05-22", "tanggal_jatuh_tempo": "2024-12-21", "nominal": 710000000, "keterangan": "Selesai/Lunas"}, {"id": "117", "kode_efek": "KTSS-SMY07", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-05-17", "tanggal_jatuh_tempo": "2024-09-16", "nominal": 2600000000, "keterangan": "Selesai/Lunas"}, {"id": "118", "kode_efek": "STIK", "penerbit": "PT MANSHURAH KULINER NUSANTARA", "kampanye": "Steak Industry", "akad": "Saham", "tanggal_efektif": "2024-05-14", "tanggal_jatuh_tempo": "0000-00-00", "nominal": 1659801000, "keterangan": "Bisnis Berjalan"}, {"id": "119", "kode_efek": "AMAM-SMY01", "penerbit": "PT AMANAH AKHLAK MULIA", "kampanye": "Modal Kerja Pengadaan Jasa Logistik dan Pengadaan Barang Tahap 1 untuk Customer Perusahaan Nasional dan Multinasional", "akad": "Musyarakah", "tanggal_efektif": "2024-05-14", "tanggal_jatuh_tempo": "2024-11-13", "nominal": 2500000000, "keterangan": "Selesai/Lunas"}, {"id": "120", "kode_efek": "YZTE-SMY05", "penerbit": "PT YAZTECH ENGINEERING SOLUSINDO", "kampanye": "Pengadaan Perangkat Fiber Optic MPO PT Megayasa Teknologi Indonesia (M Tech) atas project dari PT Amman Mineral International Tbk", "akad": "Musyarakah", "tanggal_efektif": "2024-04-29", "tanggal_jatuh_tempo": "2024-07-28", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "121", "kode_efek": "TSLA-SMY01", "penerbit": "PT TESLA DAYA ELEKTRIKA", "kampanye": "Rencana pengadaan Elektrical Bulk & Accessories untuk Pertamina Group", "akad": "Musyarakah", "tanggal_efektif": "2024-04-29", "tanggal_jatuh_tempo": "2024-09-28", "nominal": 2410000000, "keterangan": "Selesai/Lunas"}, {"id": "122", "kode_efek": "CDAS-SMY13", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan FO Backbone Pulling Cable Services Area Batam PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2024-04-26", "tanggal_jatuh_tempo": "2024-12-25", "nominal": 2700000000, "keterangan": "Selesai/Lunas"}, {"id": "123", "kode_efek": "TESS-SMY08", "penerbit": "PT TEKNOLOGI SARANA SEMPURNA", "kampanye": "Pekerjaan Pembangunan Menara Tower dari PT Bina Mitra Sehati site Fakultas Teknik Universitas Indonesia, Bumiwangi Ciparay, Karet Semanggi Setiabudi, Wijaya Grogol Petamburan, Ragunan Ps Minggu 2", "akad": "Musyarakah", "tanggal_efektif": "2024-04-17", "tanggal_jatuh_tempo": "2025-04-16", "nominal": 2595000000, "keterangan": "Selesai/Lunas"}, {"id": "124", "kode_efek": "BRIN-SMY01", "penerbit": "PT BERKAH INSAN NUSANTARA", "kampanye": "Pembangunan 6 Unit Rumah Cluster Kayu Manis Matraman Jakarta Timur", "akad": "Musyarakah", "tanggal_efektif": "2024-04-04", "tanggal_jatuh_tempo": "2025-04-03", "nominal": 1467400000, "keterangan": "Penjadwalan Ulang"}, {"id": "125", "kode_efek": "PABS-SMY05", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Project Pengadaan Reagent dan Alat Pendukung Next Generation Sequencing (NGS) untuk Perusahaan Swasta", "akad": "Musyarakah", "tanggal_efektif": "2024-03-27", "tanggal_jatuh_tempo": "2024-06-26", "nominal": 4161700000, "keterangan": "Selesai/Lunas"}, {"id": "126", "kode_efek": "MIPA-SMY01", "penerbit": "CV MITRA PERKASA", "kampanye": "Project Pengadaan Busana Muslim untuk Brand Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-03-25", "tanggal_jatuh_tempo": "2024-08-24", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "127", "kode_efek": "MCBI-SMD06", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan Beton Precast Half Slab Precast", "akad": "Mudharabah", "tanggal_efektif": "2024-03-08", "tanggal_jatuh_tempo": "2024-09-07", "nominal": 3219000000, "keterangan": "Selesai/Lunas"}, {"id": "128", "kode_efek": "PABS-SMY04", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Project Pengadaan Reagent dan Alat Pendukung Next Generation Sequencing (NGS) untuk Pemerintah dan Swasta", "akad": "Musyarakah", "tanggal_efektif": "2024-02-26", "tanggal_jatuh_tempo": "2024-04-25", "nominal": 4177000000, "keterangan": "Selesai/Lunas"}, {"id": "129", "kode_efek": "GESM-SMY04", "penerbit": "PT GEMILANG SUKSES MANDIRI", "kampanye": "Modal kerja 1 (satu) tahun untuk existing customer dan new customer tahap 4 dari PT Gemilang Sukses Mandiri", "akad": "Musyarakah", "tanggal_efektif": "2024-02-22", "tanggal_jatuh_tempo": "2025-02-21", "nominal": 3300000000, "keterangan": "Selesai/Lunas"}, {"id": "130", "kode_efek": "PKSI-SMY10", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell", "akad": "Musyarakah", "tanggal_efektif": "2024-02-20", "tanggal_jatuh_tempo": "2024-04-19", "nominal": 6000000000, "keterangan": "Selesai/Lunas"}, {"id": "131", "kode_efek": "KTSS-SMY06", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-02-20", "tanggal_jatuh_tempo": "2024-06-19", "nominal": 4150000000, "keterangan": "Selesai/Lunas"}, {"id": "132", "kode_efek": "ASTK-SMY06", "penerbit": "PT ATMA ADHISARANA TEKNOLOGI", "kampanye": "Pengadaan ONT Unipon 8546M V1 Tahap II dari PT Omega Media Global", "akad": "Musyarakah", "tanggal_efektif": "2024-01-31", "tanggal_jatuh_tempo": "2024-06-30", "nominal": 1751400000, "keterangan": "Pemantauan Khusus*"}, {"id": "133", "kode_efek": "INAC-SMY02", "penerbit": "PT FAVORI CORP SEDAYA", "kampanye": "Produksi Kue Kering Brand Ina Cookies Cake and Gift", "akad": "Musyarakah", "tanggal_efektif": "2024-01-31", "tanggal_jatuh_tempo": "2024-05-30", "nominal": 3479000000, "keterangan": "Selesai/Lunas"}, {"id": "134", "kode_efek": "INFT-SMY01", "penerbit": "PT INFRATEL MULTI SINERGI", "kampanye": "Proyek Pembangunan Menara Telekomunikasi dari PT Centratama Menara Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2024-01-31", "tanggal_jatuh_tempo": "2024-07-30", "nominal": 880000000, "keterangan": "Selesai/Lunas"}, {"id": "135", "kode_efek": "CDAS-SMY12", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi PT iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2024-01-23", "tanggal_jatuh_tempo": "2024-08-22", "nominal": 2060000000, "keterangan": "Selesai/Lunas"}, {"id": "136", "kode_efek": "BINS-SMY07", "penerbit": "PT BANGUN INFRA NUSANTARA", "kampanye": "Pekerjaan Penarikan Kabel Fiber Optik dari PT Telkom Akses", "akad": "Musyarakah", "tanggal_efektif": "2024-01-16", "tanggal_jatuh_tempo": "2024-08-15", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "137", "kode_efek": "KTSS-SMY05", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Musyarakah", "tanggal_efektif": "2024-01-15", "tanggal_jatuh_tempo": "2024-05-14", "nominal": 3241000000, "keterangan": "Selesai/Lunas"}, {"id": "138", "kode_efek": "PKSI-SMY09", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell", "akad": "Musyarakah", "tanggal_efektif": "2024-01-11", "tanggal_jatuh_tempo": "2024-04-10", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "139", "kode_efek": "MCBI-SMY05", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan Beton Precast Half Slab Precast", "akad": "Musyarakah", "tanggal_efektif": "2024-01-08", "tanggal_jatuh_tempo": "2024-07-07", "nominal": 3511000000, "keterangan": "Selesai/Lunas"}, {"id": "140", "kode_efek": "ASTK-SMY05", "penerbit": "PT ATMA ADHISARANA TEKNOLOGI", "kampanye": "Pengadaan ONT Unipon 8546M V1 dari PT Omega Media Global", "akad": "Musyarakah", "tanggal_efektif": "2024-01-04", "tanggal_jatuh_tempo": "2024-05-03", "nominal": 1085800000, "keterangan": "Selesai/Lunas"}, {"id": "141", "kode_efek": "SHAI-SMY03", "penerbit": "PT SHAFIRA APPAREL INDONESIA", "kampanye": "Pengadaan Scarf untuk Shafira", "akad": "Musyarakah", "tanggal_efektif": "2023-12-28", "tanggal_jatuh_tempo": "2024-05-27", "nominal": 1693100000, "keterangan": "Selesai/Lunas"}, {"id": "142", "kode_efek": "BWKI-SMY01", "penerbit": "PT BUWANA KREASI INTERNASIONAL", "kampanye": "Pengadaan Jasa Sewa Peralatan Post Trenching Project Pipeline Offshore PT Patra Drilling Contractor", "akad": "Musyarakah", "tanggal_efektif": "2023-12-11", "tanggal_jatuh_tempo": "2024-04-10", "nominal": 2500000000, "keterangan": "Selesai/Lunas"}, {"id": "143", "kode_efek": "LABS-SMY02", "penerbit": "PT LAB SISTEMATIKA INDONESIA", "kampanye": "Pengadaan Alat Laboratorium Smartlab Rigaku, Particle Size Analyzer (PSA) + Zeta Potential AMERIGO dan XRF Rigaku ZSX Primusil:+Tube Above", "akad": "Musyarakah", "tanggal_efektif": "2023-12-07", "tanggal_jatuh_tempo": "2024-02-06", "nominal": 3525800000, "keterangan": "Selesai/Lunas"}, {"id": "144", "kode_efek": "GESM-SMY03", "penerbit": "PT GEMILANG SUKSES MANDIRI", "kampanye": "Modal Kerja 1 (satu) Tahun untuk Pekerjaan dari PT Pos Logistik Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2023-12-05", "tanggal_jatuh_tempo": "2024-12-04", "nominal": 2000000000, "keterangan": "Selesai/Lunas"}, {"id": "145", "kode_efek": "PABS-SMY03", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Proyek Pembelian Peralatan Laboratorium Reagent Sequencing, Reagent Primers & Probe, dan Next Generation Sequencing", "akad": "Musyarakah", "tanggal_efektif": "2023-11-29", "tanggal_jatuh_tempo": "2024-01-28", "nominal": 5878000000, "keterangan": "Selesai/Lunas"}, {"id": "146", "kode_efek": "CDAS-SMY11", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan New Installation Backhaul MPLS Area Batam Ring 1 PT. iForte Solusi Infotek", "akad": "Musyarakah", "tanggal_efektif": "2023-11-24", "tanggal_jatuh_tempo": "2024-07-23", "nominal": 1929000000, "keterangan": "Selesai/Lunas"}, {"id": "147", "kode_efek": "DTRE-SMY01", "penerbit": "PT DTHREE SUKSES MULIA", "kampanye": "Pengadaan Busana Muslim Brand Dthree", "akad": "Musyarakah", "tanggal_efektif": "2023-11-23", "tanggal_jatuh_tempo": "2024-03-22", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "148", "kode_efek": "TAKA-SMY01", "penerbit": "PT TEGUH ADIKA KARYA", "kampanye": "Pembelian Lahan untuk Pengembangan Perumahan Salak View Tahap 2", "akad": "Musyarakah", "tanggal_efektif": "2023-11-23", "tanggal_jatuh_tempo": "2024-11-22", "nominal": 1044000000, "keterangan": "Selesai/Lunas"}, {"id": "149", "kode_efek": "YZTE-SMY04", "penerbit": "PT YAZTECH ENGINEERING SOLUSINDO", "kampanye": "Pengadaan Perangkat Pendukung Layanan Jaringan untuk Universitas Lampung dan UIN Raden Intan Lampung Tahun 2023", "akad": "Musyarakah", "tanggal_efektif": "2023-11-20", "tanggal_jatuh_tempo": "2024-01-19", "nominal": 1200000000, "keterangan": "Selesai/Lunas"}, {"id": "150", "kode_efek": "SHAI-SMY02", "penerbit": "PT SHAFIRA APPAREL INDONESIA", "kampanye": "Pengadaan Scarf dan Dress untuk Zoya", "akad": "Musyarakah", "tanggal_efektif": "2023-11-15", "tanggal_jatuh_tempo": "2024-05-14", "nominal": 2124000000, "keterangan": "Selesai/Lunas"}, {"id": "151", "kode_efek": "TKNO-SMY01", "penerbit": "PT TEKNO KLOP INDONESIA", "kampanye": "Project Pengadaan Alat Laboratorium Oil Clinic dari Pertamina Lubricants", "akad": "Musyarakah", "tanggal_efektif": "2023-11-14", "tanggal_jatuh_tempo": "2024-05-13", "nominal": 800000000, "keterangan": "Selesai/Lunas"}, {"id": "152", "kode_efek": "KTSS-SMD04", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Mudharabah", "tanggal_efektif": "2023-11-14", "tanggal_jatuh_tempo": "2024-03-13", "nominal": 1537000000, "keterangan": "Selesai/Lunas"}, {"id": "153", "kode_efek": "ALBA-SMY01", "penerbit": "PT ALBATA KARYA BAHAGIA", "kampanye": "Pengadaan Hijab Instan Brand Albata Hijab", "akad": "Musyarakah", "tanggal_efektif": "2023-11-09", "tanggal_jatuh_tempo": "2024-05-08", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "154", "kode_efek": "IDTS-SMD03", "penerbit": "PT INDOTECH SCIENTIFIC", "kampanye": "Pengadaan Alat Laboratorium untuk PT Surya Gemilang Estetika", "akad": "Mudharabah", "tanggal_efektif": "2023-11-07", "tanggal_jatuh_tempo": "2024-05-06", "nominal": 398000000, "keterangan": "Selesai/Lunas"}, {"id": "155", "kode_efek": "GENI-SMY01", "penerbit": "PT GEOJAYA TEHNIK", "kampanye": "Pengadaan Asset Register JTR (Jaringan Tegangan Rendah), SR (Sambungan Rumah) dan APP (Alat Pengukur dan Pembatas) dari PT PLN (Persero)", "akad": "Musyarakah", "tanggal_efektif": "2023-10-26", "tanggal_jatuh_tempo": "2024-05-25", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "156", "kode_efek": "MIRK-SMD02", "penerbit": "PT MITRA REKA KONSTRUKSI", "kampanye": "Pekerjaan Sipil PLN GI KTT Data Center dari PT Elsewedy Electric Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2023-10-19", "tanggal_jatuh_tempo": "2024-09-18", "nominal": 4000000000, "keterangan": "Selesai/Lunas"}, {"id": "157", "kode_efek": "ANTA-SMY01", "penerbit": "PT ANDRA CIPTA CONSULT", "kampanye": "Proyek Penyediaan Jasa Bimbingan Teknis dan Kewirausahaan di Sumatera Utara dari Kementrian Perindustrian RI", "akad": "Musyarakah", "tanggal_efektif": "2023-10-12", "tanggal_jatuh_tempo": "2024-01-11", "nominal": 3263300000, "keterangan": "Selesai/Lunas"}, {"id": "158", "kode_efek": "KTSS-SMD03", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Mudharabah", "tanggal_efektif": "2023-10-12", "tanggal_jatuh_tempo": "2024-02-11", "nominal": 2667000000, "keterangan": "Selesai/Lunas"}, {"id": "159", "kode_efek": "BINS-SMY06", "penerbit": "PT BANGUN INFRA NUSANTARA", "kampanye": "Pekerjaan Penarikan Kabel Fiber Optik dari PT Telkom Akses", "akad": "Musyarakah", "tanggal_efektif": "2023-10-04", "tanggal_jatuh_tempo": "2024-04-03", "nominal": 1749000000, "keterangan": "Selesai/Lunas"}, {"id": "160", "kode_efek": "ENKR-SMY02", "penerbit": "PT EKA NUSA KREASINDO", "kampanye": "Perluasan Villa Delima Residence dengan Pembangunan 55 Unit Rumah Baru", "akad": "Musyarakah", "tanggal_efektif": "2023-09-29", "tanggal_jatuh_tempo": "2025-03-28", "nominal": 5500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "161", "kode_efek": "IDTS-SMD02", "penerbit": "PT INDOTECH SCIENTIFIC", "kampanye": "Pengadaan Alat Laboratorium Pengecekan Kualitas Mutu Air dari PAM JAYA", "akad": "Mudharabah", "tanggal_efektif": "2023-09-27", "tanggal_jatuh_tempo": "2024-01-26", "nominal": 1419100000, "keterangan": "Selesai/Lunas"}, {"id": "162", "kode_efek": "ASTK-SMD04", "penerbit": "PT ATMA ADHISARANA TEKNOLOGI", "kampanye": "Pengadaan FTTH Pole Deposit dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2023-09-19", "tanggal_jatuh_tempo": "2023-11-18", "nominal": 460200000, "keterangan": "Selesai/Lunas"}, {"id": "163", "kode_efek": "TESS-SMY07", "penerbit": "PT TEKNOLOGI SARANA SEMPURNA", "kampanye": "Pekerjaan Pembangunan Menara Tower site DS Ulak Lebar \u2013 Lahat, Setu - Bambu Apus dan Badan Diklat Kejaksaan dari PT Bina Mitra Sehati", "akad": "Musyarakah", "tanggal_efektif": "2023-09-19", "tanggal_jatuh_tempo": "2024-09-18", "nominal": 1635000000, "keterangan": "Selesai/Lunas"}, {"id": "164", "kode_efek": "CDAS-SMD10", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2023-09-19", "tanggal_jatuh_tempo": "2024-03-18", "nominal": 1310000000, "keterangan": "Selesai/Lunas"}, {"id": "165", "kode_efek": "SHAI-SMD01", "penerbit": "PT SHAFIRA APPAREL INDONESIA", "kampanye": "Pengadaan Scarf untuk Zoya", "akad": "Mudharabah", "tanggal_efektif": "2023-09-15", "tanggal_jatuh_tempo": "2024-03-14", "nominal": 2053000000, "keterangan": "Selesai/Lunas"}, {"id": "166", "kode_efek": "KTSS-SMD02", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Mudharabah", "tanggal_efektif": "2023-09-08", "tanggal_jatuh_tempo": "2024-01-07", "nominal": 2033000000, "keterangan": "Selesai/Lunas"}, {"id": "167", "kode_efek": "MCBI-SMD04", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan U-Ditch untuk Proyek Pembuatan Drainase pada Jalan Raya Divre III Palembang", "akad": "Mudharabah", "tanggal_efektif": "2023-09-01", "tanggal_jatuh_tempo": "2024-02-29", "nominal": 1777000000, "keterangan": "Selesai/Lunas"}, {"id": "168", "kode_efek": "STEC-SMY02", "penerbit": "PT SAINS TEKNIK ECOSOLUSINDO", "kampanye": "Pembangunan Gedung Laboratorium Biosafety Level (BSL) 2 Pada 2 (Dua) Dinas Kesehatan Tingkat Kabupaten", "akad": "Musyarakah", "tanggal_efektif": "2023-08-30", "tanggal_jatuh_tempo": "2023-12-29", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "169", "kode_efek": "SMIX-SMD01", "penerbit": "PT METRIX INSPIRA", "kampanye": "Icing Sugar Plant Project untuk PT Sentra Usahatama Jaya", "akad": "Mudharabah", "tanggal_efektif": "2023-08-29", "tanggal_jatuh_tempo": "2024-01-28", "nominal": 907300000, "keterangan": "Selesai/Lunas"}, {"id": "170", "kode_efek": "PORI-SMY01", "penerbit": "PT PORI HAERA ABADI", "kampanye": "Pengembangan 40 unit Rumah pada Perumahan Sukamanah Islamic Village By Sharia Green\u00a0Land\u00a0Group", "akad": "Musyarakah", "tanggal_efektif": "2023-08-21", "tanggal_jatuh_tempo": "2025-02-20", "nominal": 5313900000, "keterangan": "Pemantauan Khusus*"}, {"id": "171", "kode_efek": "CARC-SMY02", "penerbit": "PT ARYA MANDIRI INVESTAMA", "kampanye": "Pembelian 47 Unit Mobil dari CV Triple Tujuh", "akad": "Musyarakah", "tanggal_efektif": "2023-08-16", "tanggal_jatuh_tempo": "2023-11-15", "nominal": 4500000000, "keterangan": "Selesai/Lunas"}, {"id": "172", "kode_efek": "ABAS-SMY03", "penerbit": "PT ABYUDAYA BERKAH SOLUSITAMA", "kampanye": "Pekerjaan Pembangunan Infrastruktur Telekomunikasi (Expand FTTH SPOP) di Bangli\u00a0dari\u00a0Biznet", "akad": "Musyarakah", "tanggal_efektif": "2023-08-16", "tanggal_jatuh_tempo": "2024-02-15", "nominal": 735000000, "keterangan": "Pemantauan Khusus*"}, {"id": "173", "kode_efek": "CDAS-SMY09", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler dan Rektifikasi PT iForte Solusi Infotek serta Pembangunan Feeder ICON+ dari PLN Icon Plus", "akad": "Musyarakah", "tanggal_efektif": "2023-08-10", "tanggal_jatuh_tempo": "2024-06-09", "nominal": 3537000000, "keterangan": "Selesai/Lunas"}, {"id": "174", "kode_efek": "PKSI-SMY08", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell", "akad": "Musyarakah", "tanggal_efektif": "2023-08-09", "tanggal_jatuh_tempo": "2023-11-08", "nominal": 5500000000, "keterangan": "Selesai/Lunas"}, {"id": "175", "kode_efek": "TESS-SMY06", "penerbit": "PT TEKNOLOGI SARANA SEMPURNA", "kampanye": "Pekerjaan Pembangunan Menara Tower dari PT Bina Mitra Sehati", "akad": "Musyarakah", "tanggal_efektif": "2023-08-07", "tanggal_jatuh_tempo": "2024-08-06", "nominal": 2012000000, "keterangan": "Selesai/Lunas"}, {"id": "176", "kode_efek": "ASDA-SMY02", "penerbit": "PT ALPHASAINS DINAMIKA", "kampanye": "Proyek Pengadaan Alat Laboratorium di Beberapa Universitas Negeri", "akad": "Musyarakah", "tanggal_efektif": "2023-08-07", "tanggal_jatuh_tempo": "2024-01-06", "nominal": 900000000, "keterangan": "Selesai/Lunas"}, {"id": "177", "kode_efek": "STEC-SMD01", "penerbit": "PT SAINS TEKNIK ECOSOLUSINDO", "kampanye": "Pembangunan Gedung Labkesmas Pada Dinas Kesehatan Tingkat Kabupaten", "akad": "Mudharabah", "tanggal_efektif": "2023-07-25", "tanggal_jatuh_tempo": "2023-12-24", "nominal": 1459000000, "keterangan": "Selesai/Lunas"}, {"id": "178", "kode_efek": "WIBI-SMD03", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pengadaan dan Pemasangan Fire Hydrant GI & GITET Galang UPT Medan untuk PT PLN (Persero)", "akad": "Mudharabah", "tanggal_efektif": "2023-07-25", "tanggal_jatuh_tempo": "2024-01-24", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "179", "kode_efek": "PKSI-SMY07", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell", "akad": "Musyarakah", "tanggal_efektif": "2023-07-21", "tanggal_jatuh_tempo": "2023-11-20", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "180", "kode_efek": "BINS-SMY05", "penerbit": "PT BANGUN INFRA NUSANTARA", "kampanye": "Pekerjaan Maintenance dan TCloud dari PT Telkom Akses", "akad": "Musyarakah", "tanggal_efektif": "2023-07-20", "tanggal_jatuh_tempo": "2024-01-19", "nominal": 1545000000, "keterangan": "Selesai/Lunas"}, {"id": "181", "kode_efek": "PARS-SMD01", "penerbit": "PT PERUSAHAAN PEMBANGUNAN PARSARIRAN", "kampanye": "Proyek Pembangunan Rumah Tipe 30 dan 36 Kota Podomoro Tenjo dari PT Mitra Abadi Utama (Agung Podomoro Group)", "akad": "Mudharabah", "tanggal_efektif": "2023-07-12", "tanggal_jatuh_tempo": "2024-07-11", "nominal": 3150000000, "keterangan": "Pemantauan Khusus*"}, {"id": "182", "kode_efek": "YZTE-SMD03", "penerbit": "PT YAZTECH ENGINEERING SOLUSINDO", "kampanye": "Pengadaan ETLE Statis Polres Kubar dari Dinas Perhubungan Kabupaten Kutai Barat", "akad": "Mudharabah", "tanggal_efektif": "2023-07-12", "tanggal_jatuh_tempo": "2023-09-11", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "183", "kode_efek": "DCRN-SMD02", "penerbit": "PT DECORIN PUTRA", "kampanye": "Pekerjaan Konstruksi Central Trial Station Fase 2 dari PT Bayer Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2023-07-06", "tanggal_jatuh_tempo": "2024-01-05", "nominal": 750000000, "keterangan": "Selesai/Lunas"}, {"id": "184", "kode_efek": "WIBI-SMD02", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pengadaan dan Pemasangan Fire Hydrant di GI Sungai Penuh untuk PT PLN (Persero)", "akad": "Mudharabah", "tanggal_efektif": "2023-07-04", "tanggal_jatuh_tempo": "2024-01-03", "nominal": 1300000000, "keterangan": "Selesai/Lunas"}, {"id": "185", "kode_efek": "ABAS-SMY02", "penerbit": "PT ABYUDAYA BERKAH SOLUSITAMA", "kampanye": "Pekerjaan Pembangunan Infrastruktur Telekomunikasi (Expand FTTH SPOP) di Bantul Yogyakarta dari Biznet", "akad": "Musyarakah", "tanggal_efektif": "2023-06-27", "tanggal_jatuh_tempo": "2023-12-26", "nominal": 2500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "186", "kode_efek": "ABGR-SMD04", "penerbit": "PT ANANTA BANGUN GRAHA", "kampanye": "Proyek CME Q2 - Upgrade PLN Batch 11 dari PT Indosat Tbk", "akad": "Mudharabah", "tanggal_efektif": "2023-06-26", "tanggal_jatuh_tempo": "2024-01-25", "nominal": 430000000, "keterangan": "Selesai/Lunas"}, {"id": "187", "kode_efek": "CITI-SMY03", "penerbit": "PT CITIA ENGINEERING INDONESIA", "kampanye": "Project Pemeliharaan ATG dari Efortech dan PT Pertamina", "akad": "Musyarakah", "tanggal_efektif": "2023-06-20", "tanggal_jatuh_tempo": "2023-12-19", "nominal": 451000000, "keterangan": "Selesai/Lunas"}, {"id": "188", "kode_efek": "CDAS-SMD08", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Instalasi Kabel FO Lastmile dan Aktivasi Pelanggan ISP/Rektifikasi Kabel FO PT iForte Solusi Infotek dan Pembangunan Feeder ICON+ dari PLN Icon Plus", "akad": "Mudharabah", "tanggal_efektif": "2023-06-19", "tanggal_jatuh_tempo": "2024-02-18", "nominal": 1655000000, "keterangan": "Selesai/Lunas"}, {"id": "189", "kode_efek": "GESM-SMD02", "penerbit": "PT GEMILANG SUKSES MANDIRI", "kampanye": "Modal Kerja 1 Tahun untuk New Customer Tahap 2 dari PT Gemilang Sukses Mandiri", "akad": "Mudharabah", "tanggal_efektif": "2023-06-13", "tanggal_jatuh_tempo": "2024-06-12", "nominal": 1572000000, "keterangan": "Selesai/Lunas"}, {"id": "190", "kode_efek": "OSTI-SMD04", "penerbit": "PT BESOK ADA HASIL", "kampanye": "Produksi Pakaian dari Hijabchic, Ria Miranda, dan Brodo", "akad": "Mudharabah", "tanggal_efektif": "2023-06-13", "tanggal_jatuh_tempo": "2023-09-12", "nominal": 626000000, "keterangan": "Selesai/Lunas"}, {"id": "191", "kode_efek": "ASDA-SMY01", "penerbit": "PT ALPHASAINS DINAMIKA", "kampanye": "Proyek Pengadaan Peralatan Laboratorium Pabrik Pengolahan\u00a0Gas", "akad": "Musyarakah", "tanggal_efektif": "2023-06-12", "tanggal_jatuh_tempo": "2023-10-11", "nominal": 860000000, "keterangan": "Selesai/Lunas"}, {"id": "192", "kode_efek": "ARRA-SMD02", "penerbit": "PT ARRA BUSANA MUSLIM", "kampanye": "Pengadaan Pakaian Muslim berupa Pakaian Koko Dewasa dan Koko Anak", "akad": "Mudharabah", "tanggal_efektif": "2023-06-08", "tanggal_jatuh_tempo": "2024-06-07", "nominal": 6279000000, "keterangan": "Pemantauan Khusus*"}, {"id": "193", "kode_efek": "ONCE-SMD01", "penerbit": "CV GEMILANG PUTRA UTAMA", "kampanye": "Pengadaan Apparel Brand Someone Clothing", "akad": "Mudharabah", "tanggal_efektif": "2023-06-06", "tanggal_jatuh_tempo": "2024-02-05", "nominal": 646500000, "keterangan": "Selesai/Lunas"}, {"id": "194", "kode_efek": "YZTE-SMY01", "penerbit": "PT YAZTECH ENGINEERING SOLUSINDO", "kampanye": "Pengadaan Peralatan Infrastruktur Jaringan seluruh Kawasan Badan Riset & Inovasi Nasional Tahun 2023", "akad": "Musyarakah", "tanggal_efektif": "2023-06-06", "tanggal_jatuh_tempo": "2023-10-05", "nominal": 4500000000, "keterangan": "Selesai/Lunas"}, {"id": "195", "kode_efek": "VIRR-SMY01", "penerbit": "PT VIRR RENDATI DESAIN", "kampanye": "Proyek Renovasi Villa di Megamendung, Bogor dari Arsitag", "akad": "Musyarakah", "tanggal_efektif": "2023-06-06", "tanggal_jatuh_tempo": "2023-10-05", "nominal": 500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "196", "kode_efek": "CARC-SMY01", "penerbit": "PT ARYA MANDIRI INVESTAMA", "kampanye": "Pembelian 23 Unit Mobil dari PT Istana Mobil Elektrik Indonesia (IMEi)", "akad": "Musyarakah", "tanggal_efektif": "2023-05-30", "tanggal_jatuh_tempo": "2023-07-29", "nominal": 4000000000, "keterangan": "Selesai/Lunas"}, {"id": "197", "kode_efek": "ASTK-SMY03", "penerbit": "PT ATMA ADHISARANA TEKNOLOGI", "kampanye": "Pengadaan Optical Line Termination (OLT) dan Optical Netwotk Terminal (ONT) dari PT Sokka Tama Fiber, PT Jala Lintas Media, dan PT Omega Media Global", "akad": "Musyarakah", "tanggal_efektif": "2023-05-30", "tanggal_jatuh_tempo": "2023-08-29", "nominal": 687300000, "keterangan": "Selesai/Lunas"}, {"id": "198", "kode_efek": "ZAMA-SMD02", "penerbit": "PT ZAFFANT MULTI ANUGRAH", "kampanye": "Pengadaan Pakaian Muslim Berupa Gamis Wanita", "akad": "Mudharabah", "tanggal_efektif": "2023-05-30", "tanggal_jatuh_tempo": "2024-05-29", "nominal": 786000000, "keterangan": "Selesai/Lunas"}, {"id": "199", "kode_efek": "PKSI-SMY06", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Palm Kernel Shell", "akad": "Musyarakah", "tanggal_efektif": "2023-05-26", "tanggal_jatuh_tempo": "2023-08-25", "nominal": 6500000000, "keterangan": "Selesai/Lunas"}, {"id": "200", "kode_efek": "ABAS-SMY01", "penerbit": "PT ABYUDAYA BERKAH SOLUSITAMA", "kampanye": "Pekerjaan Pembangunan Infrastruktur Telekomunikasi (Expand FTTH BPOP) di Balikpapan Kariangau dari Biznet", "akad": "Musyarakah", "tanggal_efektif": "2023-05-25", "tanggal_jatuh_tempo": "2023-11-24", "nominal": 3550000000, "keterangan": "Pemantauan Khusus*"}, {"id": "201", "kode_efek": "FIAH-SMD01", "penerbit": "PT FIO AMANAH PERDANA", "kampanye": "Pengadaan Ticketing Umroh", "akad": "Mudharabah", "tanggal_efektif": "2023-05-23", "tanggal_jatuh_tempo": "2024-03-22", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "202", "kode_efek": "PKSI-SMY05", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Cangkang Kelapa Sawit", "akad": "Musyarakah", "tanggal_efektif": "2023-05-19", "tanggal_jatuh_tempo": "2023-07-18", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "203", "kode_efek": "ABGR-SMY03", "penerbit": "PT ANANTA BANGUN GRAHA", "kampanye": "Proyek CME Q2 - Upgrade PLN di Pontianak dari PT Indosat Tbk", "akad": "Musyarakah", "tanggal_efektif": "2023-05-17", "tanggal_jatuh_tempo": "2023-12-16", "nominal": 1100000000, "keterangan": "Selesai/Lunas"}, {"id": "204", "kode_efek": "BROX-SMY01", "penerbit": "PT INTEGRASI TEKNOLOGI UNGGAS", "kampanye": "Pengadaan Bibit Ayam (Day Old Chick), Pakan dan Vaksin serta Biaya Maklon Peternak Mitra BroilerX", "akad": "Musyarakah", "tanggal_efektif": "2023-05-15", "tanggal_jatuh_tempo": "2023-08-14", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "205", "kode_efek": "HTSI-SMY02", "penerbit": "PT HEAT TRANSFER SOLUTIONS INDONESIA", "kampanye": "Pengadaan Alat Overhead Condenser Tube Bundle dari IFZ Oil & Gas Malaysia untuk Petronas Group", "akad": "Musyarakah", "tanggal_efektif": "2023-05-15", "tanggal_jatuh_tempo": "2023-10-14", "nominal": 2679000000, "keterangan": "Selesai/Lunas"}, {"id": "206", "kode_efek": "MIRK-SMD01", "penerbit": "PT MITRA REKA KONSTRUKSI", "kampanye": "Pekerjaan Sipil pembangunan Gardu Induk (GI) PLN di Plampang Pulau Sumbawa dari PT Elsewedy Electric\u00a0Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2023-04-27", "tanggal_jatuh_tempo": "2024-02-26", "nominal": 4000000000, "keterangan": "Selesai/Lunas"}, {"id": "207", "kode_efek": "CDAS-SMD07", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Reguler, Rektifikasi Kabel FO dari PT iForte Solusi Infotek dan Customer Based dari PLN Icon Plus", "akad": "Mudharabah", "tanggal_efektif": "2023-04-26", "tanggal_jatuh_tempo": "2023-10-25", "nominal": 1154100000, "keterangan": "Selesai/Lunas"}, {"id": "208", "kode_efek": "IDTS-SMY01", "penerbit": "PT INDOTECH SCIENTIFIC", "kampanye": "Pengadaan Alat Laboratorium Pengecekan Kualitas Mutu Air dari Kementrian Lingkungan Hidup", "akad": "Musyarakah", "tanggal_efektif": "2023-04-14", "tanggal_jatuh_tempo": "2023-08-13", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "209", "kode_efek": "KRDK-SMY03", "penerbit": "PT KREASINDO DIGITAL KONTEN", "kampanye": "Huawei Project dari PT Digital Solusindo Bestama", "akad": "Musyarakah", "tanggal_efektif": "2023-04-12", "tanggal_jatuh_tempo": "2023-08-11", "nominal": 4000000000, "keterangan": "Pemantauan Khusus*"}, {"id": "210", "kode_efek": "FARA-SMY04", "penerbit": "PT FARASHA AGRO RAYA", "kampanye": "Pengadaan Bungkil Sawit dari PT Mitrajaya Abadi Sejahtera", "akad": "Musyarakah", "tanggal_efektif": "2023-04-10", "tanggal_jatuh_tempo": "2023-07-09", "nominal": 1920000000, "keterangan": "Pemantauan Khusus*"}, {"id": "211", "kode_efek": "MIKS-SMD01", "penerbit": "PT MITRA KREASINDO SINERGITAMA", "kampanye": "Pekerjaan Pulling Cable Services and Termination Services dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2023-04-05", "tanggal_jatuh_tempo": "2024-01-04", "nominal": 538700000, "keterangan": "Selesai/Lunas"}, {"id": "212", "kode_efek": "ITDP-SMY01", "penerbit": "PT ILMI TEKNIK DWI PERDANA", "kampanye": "Pengadaan Jasa Konstruksi Revitalisasi Sistem Kelistrikan Istana Negara", "akad": "Musyarakah", "tanggal_efektif": "2023-03-29", "tanggal_jatuh_tempo": "2023-10-28", "nominal": 1800000000, "keterangan": "Selesai/Lunas"}, {"id": "213", "kode_efek": "CDAS-SMD06", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Rektifikasi Kabel FO dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2023-03-24", "tanggal_jatuh_tempo": "2023-09-23", "nominal": 1057500000, "keterangan": "Selesai/Lunas"}, {"id": "214", "kode_efek": "KTSS-SMD01", "penerbit": "PT KANTI SEHATI SUKSES", "kampanye": "Project Pengadaan Jilbab Elzatta", "akad": "Mudharabah", "tanggal_efektif": "2023-03-21", "tanggal_jatuh_tempo": "2023-06-20", "nominal": 6427000000, "keterangan": "Selesai/Lunas"}, {"id": "215", "kode_efek": "PKSI-SMY04", "penerbit": "PT PRIMA KHATULISTIWA SINERGI", "kampanye": "Proyek Pengadaan Kernel-Shell (Cangkang Kelapa Sawit) dari PT Kahatex", "akad": "Musyarakah", "tanggal_efektif": "2023-03-21", "tanggal_jatuh_tempo": "2023-05-20", "nominal": 4500000000, "keterangan": "Selesai/Lunas"}, {"id": "216", "kode_efek": "PABS-SMY02", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Proyek Pemeliharaan Alat Kesehatan dari Kementerian Kesehatan RI", "akad": "Musyarakah", "tanggal_efektif": "2023-03-20", "tanggal_jatuh_tempo": "2023-06-19", "nominal": 2437000000, "keterangan": "Selesai/Lunas"}, {"id": "217", "kode_efek": "HTSI-SMY01", "penerbit": "PT HEAT TRANSFER SOLUTIONS INDONESIA", "kampanye": "Pengadaan Alat Compressor Discharge Air Cooler dari TTCL Public Company Limited", "akad": "Musyarakah", "tanggal_efektif": "2023-03-14", "tanggal_jatuh_tempo": "2023-07-13", "nominal": 3700000000, "keterangan": "Pemantauan Khusus*"}, {"id": "218", "kode_efek": "ABGR-SMD02", "penerbit": "PT ANANTA BANGUN GRAHA", "kampanye": "Proyek Tomahawk Q1 - CME PLN Upgrade dari PT Indosat Tbk", "akad": "Mudharabah", "tanggal_efektif": "2023-03-14", "tanggal_jatuh_tempo": "2023-10-13", "nominal": 850000000, "keterangan": "Selesai/Lunas"}, {"id": "219", "kode_efek": "OSTI-SMD03", "penerbit": "PT BESOK ADA HASIL", "kampanye": "Produksi Pakaian dari Hijabchic, Elzatta, dan Brodo", "akad": "Mudharabah", "tanggal_efektif": "2023-03-10", "tanggal_jatuh_tempo": "2023-07-09", "nominal": 649000000, "keterangan": "Selesai/Lunas"}, {"id": "220", "kode_efek": "ENKR-SMY01", "penerbit": "PT EKA NUSA KREASINDO", "kampanye": "Pembangunan 6 (Enam) Unit Rumah di Perumahan Villa Aster Residence Ciseeng, Kabupaten Bogor", "akad": "Musyarakah", "tanggal_efektif": "2023-03-10", "tanggal_jatuh_tempo": "2024-01-09", "nominal": 800000000, "keterangan": "Selesai/Lunas"}, {"id": "221", "kode_efek": "MCBI-SMD03", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan Box Culvert Precast dari PT Megacon Bangun Perkasa untuk Proyek Tol Sumatera PT Hutama Karya Infrastruktur", "akad": "Mudharabah", "tanggal_efektif": "2023-03-07", "tanggal_jatuh_tempo": "2023-09-06", "nominal": 3323000000, "keterangan": "Selesai/Lunas"}, {"id": "222", "kode_efek": "PRNJ-SMY01", "penerbit": "CV PRIDENJOYCO", "kampanye": "Pengadaan Denim dan Apparel Brand Pride n Joy", "akad": "Musyarakah", "tanggal_efektif": "2023-02-28", "tanggal_jatuh_tempo": "2023-05-27", "nominal": 2111000000, "keterangan": "Selesai/Lunas"}, {"id": "223", "kode_efek": "GESM-SMY01", "penerbit": "PT GEMILANG SUKSES MANDIRI", "kampanye": "Modal Kerja Pengadaan Jasa Logistik Tahap I Untuk Customer Perusahaan Nasional dan Multinasional", "akad": "Musyarakah", "tanggal_efektif": "2023-02-28", "tanggal_jatuh_tempo": "2024-02-27", "nominal": 2100000000, "keterangan": "Selesai/Lunas"}, {"id": "224", "kode_efek": "PABS-SMY01", "penerbit": "PT PANDU BIOSAINS", "kampanye": "Pengadaan Alat Laboratorium Illumina Next Generation Sequencer", "akad": "Musyarakah", "tanggal_efektif": "2023-02-27", "tanggal_jatuh_tempo": "2023-05-26", "nominal": 4147000000, "keterangan": "Selesai/Lunas"}, {"id": "225", "kode_efek": "CDAS-SMD05", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan FTTH Feeder dari PLN Icon Plus", "akad": "Mudharabah", "tanggal_efektif": "2023-02-22", "tanggal_jatuh_tempo": "2023-08-21", "nominal": 591000000, "keterangan": "Selesai/Lunas"}, {"id": "226", "kode_efek": "DCRN-SMD01", "penerbit": "PT DECORIN PUTRA", "kampanye": "Pekerjaan Konstruksi Stasiun Pusat Penelitian dari PT Bayer Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2023-02-22", "tanggal_jatuh_tempo": "2023-09-21", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "227", "kode_efek": "FARA-SMY03", "penerbit": "PT FARASHA AGRO RAYA", "kampanye": "Pengadaan Bungkil Sawit dari PT Awra Pangan Mandiri", "akad": "Musyarakah", "tanggal_efektif": "2023-02-20", "tanggal_jatuh_tempo": "2023-08-19", "nominal": 4500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "228", "kode_efek": "BKDI-SMY01", "penerbit": "PT BANGUN KARYA DIGDAYA", "kampanye": "Pembangunan Perumahan NuGreen Residence 3 di Pabuaran, Cibinong, Kab. Bogor", "akad": "Musyarakah", "tanggal_efektif": "2023-02-17", "tanggal_jatuh_tempo": "2024-08-16", "nominal": 4500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "229", "kode_efek": "WIBI-SMY01", "penerbit": "PT WISHAL BATAM INDO", "kampanye": "Pengadaan dan Pemasangan Fire Hydrant Jambi di Gardu Induk Tersebar PLN Jambi", "akad": "Musyarakah", "tanggal_efektif": "2023-02-15", "tanggal_jatuh_tempo": "2023-09-14", "nominal": 1920000000, "keterangan": "Selesai/Lunas"}, {"id": "230", "kode_efek": "OSTI-SMD02", "penerbit": "PT BESOK ADA HASIL", "kampanye": "Produksi Pakaian dari Hijabchic, Elzatta, dan Brodo", "akad": "Mudharabah", "tanggal_efektif": "2023-02-07", "tanggal_jatuh_tempo": "2023-06-06", "nominal": 886000000, "keterangan": "Selesai/Lunas"}, {"id": "231", "kode_efek": "KWII-SMY01", "penerbit": "PT KABILAH WISATA INTERNATIONAL", "kampanye": "Proyek Keberangkatan 90 Pax Jamaah Umroh Kabilah Tour", "akad": "Musyarakah", "tanggal_efektif": "2023-01-30", "tanggal_jatuh_tempo": "2023-03-29", "nominal": 1500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "232", "kode_efek": "CDAS-SMD04", "penerbit": "PT CIPTA DAYA SELARAS", "kampanye": "Pekerjaan Rektifikasi untuk 6 Proyek dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2023-01-27", "tanggal_jatuh_tempo": "2023-07-26", "nominal": 364900000, "keterangan": "Selesai/Lunas"}, {"id": "233", "kode_efek": "FARA-SMY02", "penerbit": "PT FARASHA AGRO RAYA", "kampanye": "Pengadaan Bungkil Sawit dari PT Awra Pangan Mandiri", "akad": "Musyarakah", "tanggal_efektif": "2023-01-27", "tanggal_jatuh_tempo": "2023-04-26", "nominal": 2500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "234", "kode_efek": "INAC-SMD01", "penerbit": "PT FAVORI CORP SEDAYA", "kampanye": "Produksi Kue Kering Brand Ina Cookies Cake and Gift", "akad": "Mudharabah", "tanggal_efektif": "2023-01-16", "tanggal_jatuh_tempo": "2023-05-15", "nominal": 5000000000, "keterangan": "Selesai/Lunas"}, {"id": "235", "kode_efek": "MCBI-SMD02", "penerbit": "PT MEGACON BETON INDONESIA", "kampanye": "Pengadaan Precast U-Ditch DS-3 dari PT Megacon Bangun Perkasa untuk Proyek Tol Sumatera PT Hutama Karya Infrastruktur", "akad": "Mudharabah", "tanggal_efektif": "2023-01-11", "tanggal_jatuh_tempo": "2023-07-10", "nominal": 2761000000, "keterangan": "Selesai/Lunas"}, {"id": "236", "kode_efek": "CDAS-SMD03", "penerbit": "PT Cipta Daya Selaras", "kampanye": "Pelaksanaan Pembangunan Jaringan FTTH Paket 4 Jakarta Banten dan Jawa Bagian Barat", "akad": "Mudharabah", "tanggal_efektif": "2023-01-03", "tanggal_jatuh_tempo": "2023-10-02", "nominal": 5362000000, "keterangan": "Selesai/Lunas"}, {"id": "237", "kode_efek": "OSTI-SMD01", "penerbit": "PT BESOK ADA HASIL", "kampanye": "Produksi Pakaian dari Brodo dan Ria Miranda", "akad": "Mudharabah", "tanggal_efektif": "2023-01-03", "tanggal_jatuh_tempo": "2023-06-02", "nominal": 800000000, "keterangan": "Selesai/Lunas"}, {"id": "238", "kode_efek": "MCBI-SMD01", "penerbit": "PT Megacon Beton Indonesia", "kampanye": "Pengadaan Precast U-Ditch DS-3b dan Cover Precast U-Ditch DS-3b dari PT Megacon Bangun Perkasa untuk Proyek Tol Sumatera PT Hutama Karya Infrastruktur.", "akad": "Mudharabah", "tanggal_efektif": "2022-12-21", "tanggal_jatuh_tempo": "2023-06-20", "nominal": 1963000000, "keterangan": "Selesai/Lunas"}, {"id": "239", "kode_efek": "ASTK-SMD02", "penerbit": "PT Atma Adhisarana Teknologi", "kampanye": "Pengadaan Perangkat Core Outdoor FTTH Box Full Set Mounting dari PT Petro One Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-12-19", "tanggal_jatuh_tempo": "2023-06-18", "nominal": 347000000, "keterangan": "Selesai/Lunas"}, {"id": "240", "kode_efek": "KRDK-SMD02", "penerbit": "PT Kreasindo Digital Konten", "kampanye": "Huawei Project dari PT Digital Solusindo Bestama", "akad": "Mudharabah", "tanggal_efektif": "2022-12-15", "tanggal_jatuh_tempo": "2023-04-14", "nominal": 3419000000, "keterangan": "Selesai/Lunas"}, {"id": "241", "kode_efek": "ZAMA-SMD01", "penerbit": "PT Zaffant Multi Anugrah", "kampanye": "Pengadaan Pakaian Muslim berupa Gamis Wanita", "akad": "Mudharabah", "tanggal_efektif": "2022-12-02", "tanggal_jatuh_tempo": "2023-06-01", "nominal": 890000000, "keterangan": "Selesai/Lunas"}, {"id": "242", "kode_efek": "ASTK-SMD01", "penerbit": "PT Atma Adhisarana Teknologi", "kampanye": "Pengadaan Perangkat Optical Network Terminal (ONT) dari PT Omega Media Global", "akad": "Mudharabah", "tanggal_efektif": "2022-11-22", "tanggal_jatuh_tempo": "2023-03-21", "nominal": 600000000, "keterangan": "Selesai/Lunas"}, {"id": "243", "kode_efek": "TERA-SMD01", "penerbit": "PT Terra Energi Prima", "kampanye": "Pengadaan WWTP Package Dewa Field Adera Zona 4 PT Pertamina EP", "akad": "Mudharabah", "tanggal_efektif": "2022-11-22", "tanggal_jatuh_tempo": "2023-05-21", "nominal": 6000000000, "keterangan": "Pemantauan Khusus*"}, {"id": "244", "kode_efek": "PKSI-SMY03", "penerbit": "PT Prima Khatulistiwa Sinergi", "kampanye": "Pengadaan Kernel-Shell, Palm / PKS (Cangkang Kelapa Sawit) dari PT Cikarang Listrindo, Tbk", "akad": "Musyarakah", "tanggal_efektif": "2022-11-15", "tanggal_jatuh_tempo": "2023-02-14", "nominal": 4000000000, "keterangan": "Selesai/Lunas"}, {"id": "245", "kode_efek": "FARA-SMY01", "penerbit": "PT Farasha Agro Raya", "kampanye": "Pengadaan Bungkil Sawit dari PT Mitrajaya Abadi Sejahtera", "akad": "Musyarakah", "tanggal_efektif": "2022-11-15", "tanggal_jatuh_tempo": "2023-02-14", "nominal": 2240000000, "keterangan": "Selesai/Lunas"}, {"id": "246", "kode_efek": "BETA-SMY01", "penerbit": "PT Beta Multi Teknika", "kampanye": "Pengadaan Sistem Pemantauan Kualitas Air Secara Online untuk Dinas Lingkungan Hidup Kab. Majalengka dan Kab. Morowali Utara", "akad": "Musyarakah", "tanggal_efektif": "2022-11-08", "tanggal_jatuh_tempo": "2023-02-07", "nominal": 1557000000, "keterangan": "Selesai/Lunas"}, {"id": "247", "kode_efek": "TESS-SMD05", "penerbit": "PT Teknologi Sarana Sempurna", "kampanye": "Proyek Pembangunan Tower Operator Telekomunikasi Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-11-08", "tanggal_jatuh_tempo": "2023-11-07", "nominal": 1507000000, "keterangan": "Selesai/Lunas"}, {"id": "248", "kode_efek": "CDAS-SMD02", "penerbit": "PT Cipta Daya Selaras", "kampanye": "Improvement Backbone Sulawesi UPL PLN Moutong - GI Marisa", "akad": "Mudharabah", "tanggal_efektif": "2022-10-31", "tanggal_jatuh_tempo": "2023-03-02", "nominal": 431000000, "keterangan": "Selesai/Lunas"}, {"id": "249", "kode_efek": "NIDA-SMD01", "penerbit": "PT Nida Global Selaras", "kampanye": "Pengadaan Water Treatment Package Pilot Waterflood Struktur Bentayan (BNT) Field Ramba Zona 4 PT Pertamina EP", "akad": "Mudharabah", "tanggal_efektif": "2022-10-27", "tanggal_jatuh_tempo": "2023-04-26", "nominal": 7000000000, "keterangan": "Selesai/Lunas"}, {"id": "250", "kode_efek": "CITI-SMY02", "penerbit": "PT Citia Engineering Indonesia", "kampanye": "Pengadaan Boiler System Metering Device Pada Plant Banjaran PT Kimia Farma Tbk.", "akad": "Musyarakah", "tanggal_efektif": "2022-10-24", "tanggal_jatuh_tempo": "2023-05-23", "nominal": 550000000, "keterangan": "Selesai/Lunas"}, {"id": "251", "kode_efek": "ARRA-SMD01", "penerbit": "PT Arra Busana Muslim", "kampanye": "Pengadaan Pakaian Muslim Brand ARRA", "akad": "Mudharabah", "tanggal_efektif": "2022-10-19", "tanggal_jatuh_tempo": "2023-05-18", "nominal": 3000000000, "keterangan": "Selesai/Lunas"}, {"id": "252", "kode_efek": "MCBP-SMD04", "penerbit": "PT Megacon Bangun Perkasa", "kampanye": "Pengadaan Precast U-Ditch DS-3 (Zona 5) dari PT Hutama Karya Infrastruktur", "akad": "Mudharabah", "tanggal_efektif": "2022-10-14", "tanggal_jatuh_tempo": "2023-04-13", "nominal": 3158000000, "keterangan": "Selesai/Lunas"}, {"id": "253", "kode_efek": "PKSI-SMY02", "penerbit": "PT Prima Khatulistiwa Sinergi", "kampanye": "Pengadaan Palm Kernel Shell dari PT Iwatani Indonesia untuk PT Asahimas Chemical", "akad": "Musyarakah", "tanggal_efektif": "2022-10-11", "tanggal_jatuh_tempo": "2023-01-10", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "254", "kode_efek": "FTHN-SMY05", "penerbit": "CV Fathan Rizky Barokah", "kampanye": "Pengadaan Daging Kerbau Amroon", "akad": "Musyarakah", "tanggal_efektif": "2022-10-05", "tanggal_jatuh_tempo": "2023-01-04", "nominal": 1092000000, "keterangan": "Selesai/Lunas"}, {"id": "255", "kode_efek": "SMSS-SMY03", "penerbit": "PT Surya Multi Sukses", "kampanye": "Pengadaan Beras Premium dari PT Bumi Manfaat Gemilang", "akad": "Musyarakah", "tanggal_efektif": "2022-09-29", "tanggal_jatuh_tempo": "2023-03-28", "nominal": 2500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "256", "kode_efek": "TESS-SMD04", "penerbit": "PT Teknologi Sarana Sempurna", "kampanye": "Proyek Pembangunan Tower Operator Telekomunikasi Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-09-28", "tanggal_jatuh_tempo": "2023-09-27", "nominal": 1906000000, "keterangan": "Selesai/Lunas"}, {"id": "257", "kode_efek": "BSBE-SMD01", "penerbit": "PT Bangun Sinergi Berjaya", "kampanye": "Pembuatan Painting Line Alternatif 2 dari PT Sentra Surya Ekajaya", "akad": "Mudharabah", "tanggal_efektif": "2022-09-19", "tanggal_jatuh_tempo": "2023-04-18", "nominal": 1000000000, "keterangan": "Selesai/Lunas"}, {"id": "258", "kode_efek": "LABS-SMY01", "penerbit": "PT Lab Sistematika Indonesia", "kampanye": "Proyek Pengadaan Peralatan Laboratorium dari PT Wijaya Karya Rekayasa Konstruksi", "akad": "Musyarakah", "tanggal_efektif": "2022-09-13", "tanggal_jatuh_tempo": "2023-04-12", "nominal": 1500000000, "keterangan": "Selesai/Lunas"}, {"id": "259", "kode_efek": "SALM-SMD02", "penerbit": "PT Sebelas April Lian Mipro", "kampanye": "Pengadaan Bahan Baku Konveksi dari PT Jakcloth Online Sejahtera", "akad": "Mudharabah", "tanggal_efektif": "2022-09-12", "tanggal_jatuh_tempo": "2023-12-11", "nominal": 3500000000, "keterangan": "Selesai/Lunas"}, {"id": "260", "kode_efek": "KMNC", "penerbit": "PT Handal Selaras Maternal", "kampanye": "Kosambi Maternal & Children Center", "akad": "Saham", "tanggal_efektif": "2022-09-07", "tanggal_jatuh_tempo": "0000-00-00", "nominal": 4500000000, "keterangan": "Bisnis Berjalan"}, {"id": "261", "kode_efek": "PKSI-SMY01", "penerbit": "PT Prima Khatulistiwa Sinergi", "kampanye": "Pengadaan Kernel-Shell, Palm dari PT Indocement Tunggal Prakarsa, Tbk", "akad": "Musyarakah", "tanggal_efektif": "2022-09-06", "tanggal_jatuh_tempo": "2022-12-05", "nominal": 1028000000, "keterangan": "Selesai/Lunas"}, {"id": "262", "kode_efek": "FTHN-SMY04", "penerbit": "CV Fathan Rizky Barokah", "kampanye": "Pengadaan Daging Kerbau Impor", "akad": "Musyarakah", "tanggal_efektif": "2022-09-06", "tanggal_jatuh_tempo": "2023-03-05", "nominal": 3325500000, "keterangan": "Selesai/Lunas"}, {"id": "263", "kode_efek": "MCBP-SMD03", "penerbit": "PT Megacon Bangun Perkasa", "kampanye": "Pengadaan Precast U-Ditch DS-3 (Zona 3 & Zona 4) dari PT Hutama Karya Infrastruktur", "akad": "Mudharabah", "tanggal_efektif": "2022-08-25", "tanggal_jatuh_tempo": "2023-02-24", "nominal": 4480000000, "keterangan": "Selesai/Lunas"}, {"id": "264", "kode_efek": "ABGR-SMD01", "penerbit": "PT Ananta Bangun Graha", "kampanye": "Proyek AOP 2022 RAN Integration PLN dari PT Indosat Tbk.", "akad": "Mudharabah", "tanggal_efektif": "2022-08-16", "tanggal_jatuh_tempo": "2023-02-15", "nominal": 2924000000, "keterangan": "Selesai/Lunas"}, {"id": "265", "kode_efek": "CDAS-SMD01", "penerbit": "PT Cipta Daya Selaras", "kampanye": "Proyek Rektifikasi Smartfren dan H3i dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-08-09", "tanggal_jatuh_tempo": "2023-01-08", "nominal": 183000000, "keterangan": "Selesai/Lunas"}, {"id": "266", "kode_efek": "BINS-SMD04", "penerbit": "PT Bangun Infra Nusantara", "kampanye": "Pekerjaan GAMAS, PT2, dan Penarikan KFD-24C & 12C dari PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-08-03", "tanggal_jatuh_tempo": "2023-01-02", "nominal": 651300000, "keterangan": "Selesai/Lunas"}, {"id": "267", "kode_efek": "KRDK-SMD01", "penerbit": "PT Kreasindo Digital Konten", "kampanye": "Huawei Project dari PT Digital Solusindo Bestama", "akad": "Mudharabah", "tanggal_efektif": "2022-08-03", "tanggal_jatuh_tempo": "2022-11-02", "nominal": 3300500000, "keterangan": "Selesai/Lunas"}, {"id": "268", "kode_efek": "CITI-SMY01", "penerbit": "PT Citia Engineering Indonesia", "kampanye": "Pekerjaan Engineering kepada PT Pertamina Grup dan PT ABB", "akad": "Musyarakah", "tanggal_efektif": "2022-07-27", "tanggal_jatuh_tempo": "2023-02-26", "nominal": 561000000, "keterangan": "Selesai/Lunas"}, {"id": "269", "kode_efek": "EXAB-SMD01", "penerbit": "PT Exabb Energy Nusantara", "kampanye": "Electrical Installation Services dari PT Riau Andalan Paperboard International", "akad": "Mudharabah", "tanggal_efektif": "2022-07-27", "tanggal_jatuh_tempo": "2023-05-26", "nominal": 9500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "270", "kode_efek": "FTHN-SMY03", "penerbit": "CV Fathan Rizky Barokah", "kampanye": "Proyek pengadaan Buff Blade", "akad": "Musyarakah", "tanggal_efektif": "2022-07-19", "tanggal_jatuh_tempo": "2022-09-18", "nominal": 370000000, "keterangan": "Selesai/Lunas"}, {"id": "271", "kode_efek": "FTHN-SMY02", "penerbit": "CV Fathan Rizky Barokah", "kampanye": "Proyek pengadaan Beef Blade & Chuck", "akad": "Musyarakah", "tanggal_efektif": "2022-07-12", "tanggal_jatuh_tempo": "2022-10-11", "nominal": 2196000000, "keterangan": "Selesai/Lunas"}, {"id": "272", "kode_efek": "PBUT-SMD07", "penerbit": "PT Prabakara Usahatama", "kampanye": "Project Fiberisasi Tower Cisekeh-Carita Bay dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-07-07", "tanggal_jatuh_tempo": "2023-03-06", "nominal": 344000000, "keterangan": "Pemantauan Khusus*"}, {"id": "273", "kode_efek": "MITE-SMD01", "penerbit": "CV Mitra Inovasi Teknik", "kampanye": "Penyediaan Harmonica Fence untuk Indonesia BAKTI 4G BTS Project", "akad": "Mudharabah", "tanggal_efektif": "2022-07-05", "tanggal_jatuh_tempo": "2022-12-04", "nominal": 2294000000, "keterangan": "Selesai/Lunas"}, {"id": "274", "kode_efek": "FTHN-SMD01", "penerbit": "CV Fathan Rizky Barokah", "kampanye": "Proyek pengadaan Beef Blade & Chuck", "akad": "Mudharabah", "tanggal_efektif": "2022-06-27", "tanggal_jatuh_tempo": "2022-09-26", "nominal": 2550000000, "keterangan": "Selesai/Lunas"}, {"id": "275", "kode_efek": "BINS-SMY03", "penerbit": "PT Bangun Infra Nusantara", "kampanye": "Penarikan FTTH Tahap 2 Tahun 2022 dan PTT3 UNSC TW 1 dari PT Telkom Akses", "akad": "Musyarakah", "tanggal_efektif": "2022-06-22", "tanggal_jatuh_tempo": "2022-10-21", "nominal": 642400000, "keterangan": "Selesai/Lunas"}, {"id": "276", "kode_efek": "TESS-SMD03", "penerbit": "PT Teknologi Sarana Sempurna", "kampanye": "Proyek Pembangunan Tower Operator Telekomunikasi Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-06-22", "tanggal_jatuh_tempo": "2023-06-21", "nominal": 1354700000, "keterangan": "Selesai/Lunas"}, {"id": "277", "kode_efek": "SMSS-SMY02", "penerbit": "PT Surya Multi Sukses", "kampanye": "Pengadaan Telur Ayam untuk PT. TDW Logistik Indonesia", "akad": "Musyarakah", "tanggal_efektif": "2022-06-21", "tanggal_jatuh_tempo": "2022-12-20", "nominal": 2500000000, "keterangan": "Pemantauan Khusus*"}, {"id": "278", "kode_efek": "MCBP-SMD02", "penerbit": "PT Megacon Bangun Perkasa", "kampanye": "Pengadaan dan Pengiriman Precast Ducting Utilitas Kabel dari PT PP (Persero) Tbk", "akad": "Mudharabah", "tanggal_efektif": "2022-06-16", "tanggal_jatuh_tempo": "2022-10-15", "nominal": 1278000000, "keterangan": "Selesai/Lunas"}, {"id": "279", "kode_efek": "PBUT-SMD06", "penerbit": "PT Prabakara Usahatama", "kampanye": "Project Fiberisasi Tower dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-06-08", "tanggal_jatuh_tempo": "2023-02-07", "nominal": 727900000, "keterangan": "Selesai/Lunas"}, {"id": "280", "kode_efek": "BINS-SMD02", "penerbit": "PT Bangun Infra Nusantara", "kampanye": "Pekerjaan Shut-Off MSAN 2021 Tahap-7 (Feederisasi Cileungsi Kelapa Nunggal) untuk PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-06-08", "tanggal_jatuh_tempo": "2022-12-07", "nominal": 1209000000, "keterangan": "Selesai/Lunas"}, {"id": "281", "kode_efek": "TESS-SMD02", "penerbit": "PT Teknologi Sarana Sempurna", "kampanye": "Proyek Pembangunan Tower Operator Telekomunikasi Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-06-02", "tanggal_jatuh_tempo": "2023-06-01", "nominal": 1367500000, "keterangan": "Selesai/Lunas"}, {"id": "282", "kode_efek": "PBUT-SMD05", "penerbit": "PT Prabakara Usahatama", "kampanye": "Fiberisasi Penarikan Kabel FO dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-05-30", "tanggal_jatuh_tempo": "2023-01-29", "nominal": 756300000, "keterangan": "Pemantauan Khusus*"}, {"id": "283", "kode_efek": "BINS-SMD01", "penerbit": "PT Bangun Infra Nusantara", "kampanye": "Pekerjaan Shut-Off MSAN 2021 Tahap-7 untuk PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-05-25", "tanggal_jatuh_tempo": "2022-10-24", "nominal": 625000000, "keterangan": "Selesai/Lunas"}, {"id": "284", "kode_efek": "GJMM-SMD03", "penerbit": "PT Gadjah Mada Mulia", "kampanye": "Proyek FO FTTH 2022 di Wilayah Regional II dari PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-05-20", "tanggal_jatuh_tempo": "2022-10-19", "nominal": 1863800000, "keterangan": "Pemantauan Khusus*"}, {"id": "285", "kode_efek": "SCGI-SMY01", "penerbit": "PT Sasco Global Indonesia", "kampanye": "Pengerjaan Wellpad Preparation, Geothermal area Patuha, Ciwidey, Jawa Barat", "akad": "Musyarakah", "tanggal_efektif": "2022-05-12", "tanggal_jatuh_tempo": "2022-09-11", "nominal": 650000000, "keterangan": "Selesai/Lunas"}, {"id": "286", "kode_efek": "COSI-SMY01", "penerbit": "PT Corro Shield Indonesia", "kampanye": "Pengadaan Automatic Backwash Seawater Filter untuk PT Pertamina Hulu Energi Offshore North West Java (PT PHE ONWJ)", "akad": "Musyarakah", "tanggal_efektif": "2022-05-12", "tanggal_jatuh_tempo": "2022-08-11", "nominal": 2800000000, "keterangan": "Selesai/Lunas"}, {"id": "287", "kode_efek": "TESS-SMD01", "penerbit": "PT Teknologi Sarana Sempurna", "kampanye": "Proyek Pembangunan Tower Operator Telekomunikasi Indonesia", "akad": "Mudharabah", "tanggal_efektif": "2022-05-12", "tanggal_jatuh_tempo": "2023-05-11", "nominal": 3743300000, "keterangan": "Selesai/Lunas"}, {"id": "288", "kode_efek": "MCBP-SMD01", "penerbit": "PT Megacon Bangun Perkasa", "kampanye": "Pengadaan Material Precast Uditch kepada PT Brantas Abipraya - Bodiacs (KSO)", "akad": "Mudharabah", "tanggal_efektif": "2022-05-10", "tanggal_jatuh_tempo": "2022-11-09", "nominal": 1084000000, "keterangan": "Selesai/Lunas"}, {"id": "289", "kode_efek": "PBUT-SMD04", "penerbit": "PT Prabakara Usahatama", "kampanye": "Proyek Fiberisasi Tower dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-04-20", "tanggal_jatuh_tempo": "2022-12-19", "nominal": 333500000, "keterangan": "Selesai/Lunas"}, {"id": "290", "kode_efek": "GJMM-SMD02", "penerbit": "PT Gadjah Mada Mulia", "kampanye": "Proyek Tcloud Sentul dan Normalisasi Topologi ODC dari PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-04-12", "tanggal_jatuh_tempo": "2022-09-11", "nominal": 532000000, "keterangan": "Pemantauan Khusus*"}, {"id": "291", "kode_efek": "ACMT-SMY01", "penerbit": "PT Alam Cimelati", "kampanye": "Proyek Pengadaan Komoditas Daging Sapi dan Daging Ayam", "akad": "Musyarakah", "tanggal_efektif": "2022-04-11", "tanggal_jatuh_tempo": "2022-10-10", "nominal": 2274300000, "keterangan": "Selesai/Lunas"}, {"id": "292", "kode_efek": "PBUT-SMD03", "penerbit": "PT Prabakara Usahatama", "kampanye": "Proyek Fiberisasi Tower dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-03-31", "tanggal_jatuh_tempo": "2022-11-30", "nominal": 596700000, "keterangan": "Selesai/Lunas"}, {"id": "293", "kode_efek": "PBUT-SMD02", "penerbit": "PT Prabakara Usahatama", "kampanye": "Proyek Kabel Fo 24 Core dari PT iForte Solusi Infotek", "akad": "Mudharabah", "tanggal_efektif": "2022-03-31", "tanggal_jatuh_tempo": "2022-11-30", "nominal": 471700000, "keterangan": "Selesai/Lunas"}, {"id": "294", "kode_efek": "SMSS-SMY01", "penerbit": "PT Surya Multi Sukses", "kampanye": "Proyek Pengadaan Komoditas Karkas Ayam, Telur dan Beras", "akad": "Musyarakah", "tanggal_efektif": "2022-03-28", "tanggal_jatuh_tempo": "2022-09-27", "nominal": 5000000000, "keterangan": "Selesai/Lunas"}, {"id": "295", "kode_efek": "LACR-SMY01", "penerbit": "PT Lembah Aqiq Corpora", "kampanye": "Proyek pengadaan Ayam Karkas dari PT Gilang Pratama Santoso", "akad": "Musyarakah", "tanggal_efektif": "2022-02-18", "tanggal_jatuh_tempo": "2022-04-17", "nominal": 851200000, "keterangan": "Selesai/Lunas"}, {"id": "296", "kode_efek": "PBUT-SMD01", "penerbit": "PT Prabakara Usahatama", "kampanye": "Proyek Pengadaan dan Pemasangan Fiber Optik dari PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2022-02-09", "tanggal_jatuh_tempo": "2022-08-08", "nominal": 1835500000, "keterangan": "Pemantauan Khusus*"}, {"id": "297", "kode_efek": "TIHA-SMM01", "penerbit": "CV Tihama", "kampanye": "Proyek Layanan Hemodialisa Center di Rumah Sakit Cirebon", "akad": "Musyarakah", "tanggal_efektif": "2022-01-27", "tanggal_jatuh_tempo": "2024-01-26", "nominal": 2800000000, "keterangan": "Pemantauan Khusus*"}, {"id": "298", "kode_efek": "SALM-SMM01", "penerbit": "PT Sebelas April Lian Mipro", "kampanye": "Proyek Pengadaan Bahan Baku Konveksi dari PT Jakcloth Online Sejahtera", "akad": "Mudharabah", "tanggal_efektif": "2021-12-20", "tanggal_jatuh_tempo": "2022-08-19", "nominal": 1543600000, "keterangan": "Selesai/Lunas"}, {"id": "299", "kode_efek": "GJMM-SMM01", "penerbit": "PT Gadjah Mada Mulia", "kampanye": "Proyek Instalasi Fiber Optic PT Telkom Akses", "akad": "Mudharabah", "tanggal_efektif": "2021-12-10", "tanggal_jatuh_tempo": "2022-06-09", "nominal": 1025500000, "keterangan": "Pemantauan Khusus*"}]
+;
+
+// =================== CHARTS ===================
+const COLORS = {
+  ink: '#1a1a2e', gold: '#c9a84c', green: '#2e7d32', red: '#c62828', amber: '#f57f17',
+  blue: '#1565c0', teal: '#00695c', purple: '#6a1b9a',
+  lunas: '#1565c0', berjalan: '#2e7d32', ulang: '#f57f17', khusus: '#c62828',
+  musyarakah: '#1a3a5c', mudharabah: '#c9a84c', saham: '#2e7d32'
+};
+
+function fmt(n, dec=2) { return (n/1e9).toFixed(dec); }
+function fmtRp(n) { return 'Rp ' + (n/1e9).toFixed(2) + ' M'; }
+function pct(n, total) { return ((n/total)*100).toFixed(1) + '%'; }
+
+function computeStats(data) {
+  const statusCnt = {}, akadCnt = {}, nominalAkad = {}, yearCnt = {}, nominalStatus = {};
+  let totalNominal = 0;
+  let lunasNominal = 0;
+  let lunasCount = 0;
+  data.forEach(r => {
+    statusCnt[r.keterangan] = (statusCnt[r.keterangan]||0) + 1;
+    akadCnt[r.akad] = (akadCnt[r.akad]||0) + 1;
+    nominalAkad[r.akad] = (nominalAkad[r.akad]||0) + r.nominal;
+    nominalStatus[r.keterangan] = (nominalStatus[r.keterangan]||0) + r.nominal;
+    const yr = r.tanggal_efektif.slice(0,4);
+    yearCnt[yr] = (yearCnt[yr]||0) + 1;
+    totalNominal += r.nominal;
+    if (r.keterangan === 'Selesai/Lunas') {
+      lunasNominal += r.nominal;
+      lunasCount++;
+    }
+  });
+
+  const brackets = {'< 1 Miliar': 0, '1–2 Miliar': 0, '2–5 Miliar': 0, '> 5 Miliar': 0};
+  data.forEach(r => {
+    if (r.nominal < 1e9) brackets['< 1 Miliar']++;
+    else if (r.nominal < 2e9) brackets['1–2 Miliar']++;
+    else if (r.nominal < 5e9) brackets['2–5 Miliar']++;
+    else brackets['> 5 Miliar']++;
+  });
+
+  const monthly = {};
+  data.forEach(r => {
+    const d = r.tanggal_efektif;
+    if (['2023','2024','2025'].includes(d.slice(0,4))) {
+      const m = d.slice(0,7);
+      monthly[m] = (monthly[m]||0) + 1;
+    }
+  });
+
+  const penerbitNominal = {};
+  const penerbitCount = {};
+  data.forEach(r => {
+    penerbitNominal[r.penerbit] = (penerbitNominal[r.penerbit]||0) + r.nominal;
+    penerbitCount[r.penerbit] = (penerbitCount[r.penerbit]||0) + 1;
+  });
+
+  const akadStatusMap = {};
+  data.forEach(r => {
+    if (!akadStatusMap[r.akad]) akadStatusMap[r.akad] = {};
+    akadStatusMap[r.akad][r.keterangan] = (akadStatusMap[r.akad][r.keterangan]||0) + 1;
+  });
+
+  return { statusCnt, akadCnt, nominalAkad, yearCnt, nominalStatus, brackets, monthly, penerbitNominal, penerbitCount, akadStatusMap, totalNominal, lunasNominal, lunasCount };
+}
+
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderCharts(data) {
+  const s = computeStats(data);
+  const total = data.length;
+
+  // KPI
+  document.getElementById('kpi-total').textContent = total.toLocaleString('id-ID');
+  document.getElementById('kpi-nominal').textContent = (s.totalNominal/1e12).toFixed(2) + ' T';
+  document.getElementById('kpi-lunas').textContent = (s.statusCnt['Selesai/Lunas']||0);
+  document.getElementById('kpi-lunas-pct').textContent = pct(s.statusCnt['Selesai/Lunas']||0, total) + ' dari total';
+  document.getElementById('kpi-khusus').textContent = (s.statusCnt['Pemantauan Khusus*']||0);
+  document.getElementById('kpi-khusus-pct').textContent = pct(s.statusCnt['Pemantauan Khusus*']||0, total) + ' dari total';
+  document.getElementById('kpi-ulang').textContent = (s.statusCnt['Penjadwalan Ulang']||0);
+  document.getElementById('kpi-ulang-pct').textContent = pct(s.statusCnt['Penjadwalan Ulang']||0, total) + ' dari total';
+  document.getElementById('kpi-berjalan').textContent = (s.statusCnt['Bisnis Berjalan']||0);
+  document.getElementById('kpi-berjalan-pct').textContent = pct(s.statusCnt['Bisnis Berjalan']||0, total) + ' dari total';
+  document.getElementById('kpi-avg').textContent = fmt(s.totalNominal / total);
+  document.getElementById('kpi-avg-lunas').textContent = s.lunasCount > 0 ? fmt(s.lunasNominal / s.lunasCount) : '—';
+  document.getElementById('total-badge').textContent = total + ' Efek';
+
+  const statusLabels = ['Selesai/Lunas', 'Bisnis Berjalan', 'Penjadwalan Ulang', 'Pemantauan Khusus*'];
+  const statusColors = [COLORS.lunas, COLORS.berjalan, COLORS.ulang, COLORS.khusus];
+
+  // STATUS PIE
+  destroyChart('chartStatus');
+  charts['chartStatus'] = new Chart(document.getElementById('chartStatus'), {
+    type: 'doughnut',
+    data: {
+      labels: statusLabels,
+      datasets: [{ data: statusLabels.map(l => s.statusCnt[l]||0), backgroundColor: statusColors, borderWidth: 2, borderColor: '#fffdf7' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { position: 'right', labels: { font: { family: 'DM Sans', size: 11 }, boxWidth: 14, padding: 12 } } } }
+  });
+
+  // AKAD PIE
+  destroyChart('chartAkad');
+  charts['chartAkad'] = new Chart(document.getElementById('chartAkad'), {
+    type: 'pie',
+    data: {
+      labels: Object.keys(s.akadCnt),
+      datasets: [{ data: Object.values(s.akadCnt), backgroundColor: [COLORS.musyarakah, COLORS.mudharabah, COLORS.saham], borderWidth: 2, borderColor: '#fffdf7' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { family: 'DM Sans', size: 11 }, boxWidth: 14, padding: 12 } } } }
+  });
+
+  // YEAR BAR
+  const years = Object.keys(s.yearCnt).sort();
+  destroyChart('chartYear');
+  charts['chartYear'] = new Chart(document.getElementById('chartYear'), {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{ label: 'Jumlah Efek', data: years.map(y => s.yearCnt[y]||0), backgroundColor: COLORS.musyarakah, borderRadius: 6, borderSkipped: false }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: '#e8e2d4' } }, x: { grid: { display: false } } } }
+  });
+
+  // BRACKET DOUGHNUT
+  destroyChart('chartBracket');
+  charts['chartBracket'] = new Chart(document.getElementById('chartBracket'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(s.brackets),
+      datasets: [{ data: Object.values(s.brackets), backgroundColor: [COLORS.lunas, COLORS.teal, COLORS.musyarakah, COLORS.gold], borderWidth: 2, borderColor: '#fffdf7' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '55%',
+      plugins: { legend: { position: 'right', labels: { font: { family: 'DM Sans', size: 11 }, boxWidth: 14, padding: 10 } } } }
+  });
+
+  // NOMINAL BY AKAD
+  destroyChart('chartNominalAkad');
+  charts['chartNominalAkad'] = new Chart(document.getElementById('chartNominalAkad'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(s.nominalAkad),
+      datasets: [{ label: 'Nominal (Miliar Rp)', data: Object.values(s.nominalAkad).map(v => v/1e9), backgroundColor: [COLORS.musyarakah, COLORS.mudharabah, COLORS.saham], borderRadius: 6, borderSkipped: false }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: '#e8e2d4' } }, x: { grid: { display: false } } } }
+  });
+
+  // MONTHLY LINE
+  const monthKeys = Object.keys(s.monthly).sort();
+  destroyChart('chartMonthly');
+  charts['chartMonthly'] = new Chart(document.getElementById('chartMonthly'), {
+    type: 'line',
+    data: {
+      labels: monthKeys.map(k => { const [y,m] = k.split('-'); return ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][parseInt(m)-1] + ' ' + y.slice(2); }),
+      datasets: [{ label: 'Jumlah Efek', data: monthKeys.map(k => s.monthly[k]), fill: true, borderColor: COLORS.musyarakah, backgroundColor: COLORS.musyarakah + '22', tension: 0.3, pointRadius: 3, pointHoverRadius: 5 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: '#e8e2d4' } }, x: { grid: { color: '#e8e2d440' }, ticks: { maxRotation: 45, font: { size: 10 } } } } }
+  });
+
+  // AKAD STATUS STACKED
+  const allStatuses = ['Selesai/Lunas', 'Bisnis Berjalan', 'Penjadwalan Ulang', 'Pemantauan Khusus*'];
+  const akadLabels = Object.keys(s.akadStatusMap);
+  destroyChart('chartAkadStatus');
+  charts['chartAkadStatus'] = new Chart(document.getElementById('chartAkadStatus'), {
+    type: 'bar',
+    data: {
+      labels: akadLabels,
+      datasets: allStatuses.map((st, i) => ({ label: st, data: akadLabels.map(a => (s.akadStatusMap[a]||{})[st]||0), backgroundColor: statusColors[i], borderRadius: 2 }))
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { family: 'DM Sans', size: 10 }, boxWidth: 12, padding: 8 } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#e8e2d4' } } } }
+  });
+
+  // NOMINAL BY STATUS
+  destroyChart('chartNominalStatus');
+  charts['chartNominalStatus'] = new Chart(document.getElementById('chartNominalStatus'), {
+    type: 'bar',
+    data: {
+      labels: statusLabels,
+      datasets: [{ data: statusLabels.map(l => (s.nominalStatus[l]||0)/1e9), backgroundColor: statusColors, borderRadius: 6, borderSkipped: false }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: '#e8e2d4' } }, y: { grid: { display: false } } } }
+  });
+
+  // TOP 10 PENERBIT BAR
+  const top10 = Object.entries(s.penerbitNominal).sort((a,b) => b[1]-a[1]).slice(0,10);
+  destroyChart('chartTop10');
+  charts['chartTop10'] = new Chart(document.getElementById('chartTop10'), {
+    type: 'bar',
+    data: {
+      labels: top10.map(([k]) => k.replace('PT ','').replace('CV ','')),
+      datasets: [{ data: top10.map(([,v]) => v/1e9), backgroundColor: COLORS.musyarakah, borderRadius: 6, borderSkipped: false }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: '#e8e2d4' }, title: { display: true, text: 'Miliar Rp', font: { family: 'DM Sans' } } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
+  });
+
+  // RANK LIST (by count)
+  const top15 = Object.entries(s.penerbitCount).sort((a,b) => b[1]-a[1]).slice(0,15);
+  const maxCount = top15[0][1];
+  const rl = document.getElementById('rank-list');
+  rl.innerHTML = top15.map(([name, cnt], i) => `
+    <div class="rank-item">
+      <span class="rank-num">${i+1}</span>
+      <span class="rank-name" title="${name}">${name}</span>
+      <div class="rank-bar-wrap"><div class="rank-bar" style="width:${(cnt/maxCount*100).toFixed(0)}%"></div></div>
+      <span class="rank-val">${cnt} efek</span>
+    </div>
+  `).join('');
+}
+
+// =================== TABLE ===================
+let filtered = [];
+let currentPage = 1;
+const PER_PAGE = 20;
+let kampanyeQuery = ''; // dedicated kampanye search state
+
+function highlightText(text, query) {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+function statusBadge(s) {
+  const m = { 'Bisnis Berjalan': 'berjalan', 'Selesai/Lunas': 'lunas', 'Penjadwalan Ulang': 'ulang', 'Pemantauan Khusus*': 'khusus' };
+  return `<span class="badge-status ${m[s]||''}">${s}</span>`;
+}
+function akadBadge(a) {
+  const m = { 'Musyarakah': 'musyarakah', 'Mudharabah': 'mudharabah', 'Saham': 'saham' };
+  return `<span class="badge-akad ${m[a]||''}">${a}</span>`;
+}
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const fAkad = document.getElementById('filterAkad').value;
+  const fStatus = document.getElementById('filterStatus').value;
+  const fYear = document.getElementById('filterYear').value;
+  const kq = kampanyeQuery.toLowerCase();
+  filtered = RAW_DATA.filter(r => {
+    if (fAkad && r.akad !== fAkad) return false;
+    if (fStatus && r.keterangan !== fStatus) return false;
+    if (fYear && !r.tanggal_efektif.startsWith(fYear)) return false;
+    if (q && !(r.kode_efek.toLowerCase().includes(q) || r.penerbit.toLowerCase().includes(q) || r.kampanye.toLowerCase().includes(q))) return false;
+    if (kq && !r.kampanye.toLowerCase().includes(kq)) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+  updateKampanyeResultInfo();
+}
+
+function updateKampanyeResultInfo() {
+  const info = document.getElementById('kampanyeResultInfo');
+  if (!info) return;
+  const kq = kampanyeQuery;
+  if (!kq) { info.textContent = ''; return; }
+  info.innerHTML = `Ditemukan <span class="highlight-count">${filtered.length}</span> efek dengan kampanye mengandung kata "<strong>${kq}</strong>"`;
+}
+
+function renderTable() {
+  const start = (currentPage-1)*PER_PAGE, end = start+PER_PAGE;
+  const page = filtered.slice(start, end);
+  const kq = kampanyeQuery;
+  const gq = document.getElementById('searchInput').value;
+  document.getElementById('table-count').textContent = `Menampilkan ${Math.min(end, filtered.length)} dari ${filtered.length} data`;
+  document.getElementById('tableBody').innerHTML = page.map(r => {
+    let kampanyeHtml = r.kampanye;
+    if (kq) kampanyeHtml = highlightText(kampanyeHtml, kq);
+    else if (gq) kampanyeHtml = highlightText(kampanyeHtml, gq);
+    let penerbitHtml = r.penerbit;
+    if (gq) penerbitHtml = highlightText(penerbitHtml, gq);
+    return `
+    <tr>
+      <td><strong>${r.kode_efek}</strong></td>
+      <td>${penerbitHtml}</td>
+      <td style="max-width:280px;font-size:0.78rem;color:var(--muted)">${kampanyeHtml}</td>
+      <td>${akadBadge(r.akad)}</td>
+      <td>${r.tanggal_efektif}</td>
+      <td>${r.tanggal_jatuh_tempo}</td>
+      <td class="nominal">${(r.nominal/1e9).toFixed(3)} M</td>
+      <td>${statusBadge(r.keterangan)}</td>
+    </tr>`;
+  }).join('');
+
+  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const pg = document.getElementById('pagination');
+  if (totalPages <= 1) { pg.innerHTML = ''; return; }
+  let html = '';
+  if (currentPage > 1) html += `<button class="page-btn" onclick="goPage(${currentPage-1})">‹</button>`;
+  const start_p = Math.max(1, currentPage-2), end_p = Math.min(totalPages, currentPage+2);
+  for (let i = start_p; i <= end_p; i++) html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  if (currentPage < totalPages) html += `<button class="page-btn" onclick="goPage(${currentPage+1})">›</button>`;
+  html += `<span class="page-info">Hal ${currentPage} / ${totalPages}</span>`;
+  pg.innerHTML = html;
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+
+// =================== CSV UPLOAD ===================
+function handleCSVUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const text = ev.target.result;
+    const lines = text.trim().split(/\r?\n/);
+    const headers = parseCSVLine(lines[0]);
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      if (!lines[i].trim()) continue;
+      const vals = parseCSVLine(lines[i]);
+      const obj = {};
+      headers.forEach((h, idx) => obj[h.replace(/"/g,'').trim()] = vals[idx] ? vals[idx].replace(/"/g,'').trim() : '');
+      if (obj.nominal) obj.nominal = parseInt(obj.nominal) || 0;
+      rows.push(obj);
+    }
+    RAW_DATA = rows;
+    filtered = [...RAW_DATA];
+    document.getElementById('total-badge').textContent = rows.length + ' Efek';
+    renderCharts(RAW_DATA);
+    applyFilters();
+    switchTab('overview');
+    alert('✅ CSV berhasil dimuat: ' + rows.length + ' baris data');
+  };
+  reader.readAsText(file);
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '', inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQuote = !inQuote; }
+    else if (c === ',' && !inQuote) { result.push(current); current = ''; }
+    else current += c;
+  }
+  result.push(current);
+  return result;
+}
+
+// =================== TABS ===================
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${id}')"]`).classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if (id === 'overview') renderCharts(RAW_DATA);
+  if (id === 'distribusi') renderCharts(RAW_DATA);
+  if (id === 'penerbit') renderCharts(RAW_DATA);
+}
+
+// =================== KAMPANYE SEARCH ===================
+(function() {
+  const input = document.getElementById('kampanyeSearchInput');
+  const dropdown = document.getElementById('kampanyeDropdown');
+  const clearBtn = document.getElementById('kampanyeClearBtn');
+  const totalCount = document.getElementById('kampanye-total-count');
+  let focusedIdx = -1;
+
+  function updateTotalCount() {
+    totalCount.textContent = RAW_DATA.length + ' Kampanye';
+  }
+
+  function getUniqueSuggestions(q) {
+    if (!q || q.length < 2) return [];
+    const ql = q.toLowerCase();
+    const seen = new Set();
+    const results = [];
+    for (const r of RAW_DATA) {
+      if (r.kampanye.toLowerCase().includes(ql) && !seen.has(r.kampanye)) {
+        seen.add(r.kampanye);
+        results.push(r);
+        if (results.length >= 8) break;
+      }
+    }
+    return results;
+  }
+
+  function renderDropdown(q) {
+    const items = getUniqueSuggestions(q);
+    focusedIdx = -1;
+    if (!q || q.length < 2) {
+      dropdown.classList.remove('open');
+      dropdown.innerHTML = '';
+      return;
+    }
+    if (items.length === 0) {
+      dropdown.innerHTML = '<div class="kampanye-dropdown-empty">Tidak ada kampanye ditemukan</div>';
+    } else {
+      dropdown.innerHTML = items.map((r, i) => {
+        const highlighted = highlightText(r.kampanye, q);
+        return `<div class="kampanye-dropdown-item" data-idx="${i}" data-val="${r.kampanye.replace(/"/g,'&quot;')}">
+          <div class="item-name">${highlighted}</div>
+          <div class="item-meta">${r.penerbit} &bull; ${r.akad} &bull; ${r.tanggal_efektif.slice(0,4)}</div>
+        </div>`;
+      }).join('');
+      dropdown.querySelectorAll('.kampanye-dropdown-item').forEach(el => {
+        el.addEventListener('mousedown', function(e) {
+          e.preventDefault();
+          selectKampanye(this.dataset.val);
+        });
+      });
+    }
+    dropdown.classList.add('open');
+  }
+
+  function selectKampanye(val) {
+    input.value = val;
+    kampanyeQuery = val;
+    input.classList.add('has-value');
+    clearBtn.classList.add('visible');
+    dropdown.classList.remove('open');
+    applyFilters();
+  }
+
+  function clearKampanye() {
+    input.value = '';
+    kampanyeQuery = '';
+    input.classList.remove('has-value');
+    clearBtn.classList.remove('visible');
+    dropdown.classList.remove('open');
+    document.getElementById('kampanyeResultInfo').textContent = '';
+    applyFilters();
+  }
+
+  input.addEventListener('input', function() {
+    const val = this.value.trim();
+    if (!val) {
+      kampanyeQuery = '';
+      clearBtn.classList.remove('visible');
+      input.classList.remove('has-value');
+      document.getElementById('kampanyeResultInfo').textContent = '';
+      applyFilters();
+    } else {
+      clearBtn.classList.add('visible');
+    }
+    renderDropdown(val);
+  });
+
+  input.addEventListener('keydown', function(e) {
+    const items = dropdown.querySelectorAll('.kampanye-dropdown-item');
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusedIdx = Math.min(focusedIdx + 1, items.length - 1);
+      items.forEach((el, i) => el.classList.toggle('focused', i === focusedIdx));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      focusedIdx = Math.max(focusedIdx - 1, 0);
+      items.forEach((el, i) => el.classList.toggle('focused', i === focusedIdx));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (focusedIdx >= 0 && items[focusedIdx]) {
+        selectKampanye(items[focusedIdx].dataset.val);
+      } else if (this.value.trim()) {
+        // Apply as free-text search
+        kampanyeQuery = this.value.trim();
+        input.classList.add('has-value');
+        clearBtn.classList.add('visible');
+        dropdown.classList.remove('open');
+        applyFilters();
+      }
+    } else if (e.key === 'Escape') {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  input.addEventListener('blur', function() {
+    setTimeout(() => dropdown.classList.remove('open'), 150);
+  });
+
+  input.addEventListener('focus', function() {
+    if (this.value.trim().length >= 2) renderDropdown(this.value.trim());
+  });
+
+  clearBtn.addEventListener('click', clearKampanye);
+
+  // click outside to close
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('.kampanye-search-section')) {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  // update count on init (called after data loads)
+  window._initKampanyeCount = updateTotalCount;
+})();
+
+// =================== INIT ===================
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('filterAkad').addEventListener('change', applyFilters);
+document.getElementById('filterStatus').addEventListener('change', applyFilters);
+document.getElementById('filterYear').addEventListener('change', applyFilters);
+
+filtered = [...RAW_DATA];
+if (window._initKampanyeCount) window._initKampanyeCount();
+renderCharts(RAW_DATA);
+renderTable();
+applyFilters();
+</script>
+</body>
+</html>
